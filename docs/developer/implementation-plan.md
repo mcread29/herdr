@@ -235,6 +235,8 @@ Implemented:
 
 ### Milestone 3.2: spawn context
 
+Status: Complete for workspace/tab/pane spawn context.
+
 Deliverables:
 
 - Make new shells/tasks/agents launch in the active worktree directory.
@@ -246,6 +248,13 @@ Acceptance criteria:
 - New panes start in the active worktree.
 - Missing/deleted worktrees produce an actionable error instead of silently spawning elsewhere.
 - Tests cover spawn command construction without requiring real PTYs where possible.
+
+Implemented:
+
+- Worktree membership now attaches a `RuntimeWorkspaceIdentity` to the workspace and existing pane terminal state.
+- New tab, pane split, and layout-spawn paths inherit the active worktree identity and default to the worktree checkout path when no explicit cwd is provided.
+- Missing active worktree checkouts now return/report `worktree_missing` instead of falling back to another directory.
+- Added pure spawn-context and adversarial membership tests without requiring PTYs.
 
 ### Milestone 3.3: per-worktree layout persistence
 

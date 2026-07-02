@@ -393,11 +393,11 @@ impl App {
         let default_shell = self.state.default_shell.clone();
         let scrollback_limit_bytes = self.state.pane_scrollback_limit_bytes;
         let host_terminal_theme = self.state.host_terminal_theme;
-        let cwd = pane
-            .cwd
-            .as_ref()
-            .map(PathBuf::from)
-            .or_else(|| self.cwd_for_pane_in_workspace(ws_idx, target_pane_id));
+        let explicit_cwd = pane.cwd.as_ref().map(PathBuf::from);
+        let follow_cwd = self.cwd_for_pane_in_workspace(ws_idx, target_pane_id);
+        let (cwd, runtime_identity) = self
+            .spawn_context_for_workspace(ws_idx, explicit_cwd, follow_cwd)
+            .map(|(cwd, identity)| (Some(cwd), identity))?;
         let extra_env = super::env::normalize_launch_env(pane.env.clone())
             .map_err(|(_, message)| message.to_string())?;
         let direction = match direction {
@@ -439,9 +439,10 @@ impl App {
                 )
             }
         };
-        let (_, new_pane) = result
+        let (_, mut new_pane) = result
             .ok_or_else(|| "pane not found".to_string())?
             .map_err(|err| err.to_string())?;
+        new_pane.terminal.runtime_identity = runtime_identity;
         let new_pane_id = new_pane.pane_id;
         self.attach_new_layout_pane(new_pane);
         self.apply_layout_pane_label(ws_idx, new_pane_id, pane);

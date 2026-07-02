@@ -3318,6 +3318,66 @@ mod tests {
     }
 
     #[test]
+    fn workspace_spawn_context_prefers_active_worktree_path() {
+        let mut app = test_app();
+        let worktree_path = std::env::temp_dir().join("herdr-spawn-context-worktree");
+        std::fs::create_dir_all(&worktree_path).unwrap();
+        let mut workspace = Workspace::test_new("worktree");
+        workspace.runtime_identity = Some(crate::workspace::RuntimeWorkspaceIdentity {
+            repo: crate::workspace::RepoWorkspaceIdentity {
+                id: "/repos/herdr".into(),
+                path: "/repos/herdr".into(),
+            },
+            worktree: crate::workspace::WorktreeEnvironmentIdentity {
+                id: format!("{}#branch:dev", worktree_path.display()),
+                path: worktree_path.clone(),
+                branch: Some("dev".into()),
+                head: Some("abc".into()),
+            },
+        });
+        app.state.workspaces = vec![workspace];
+        app.state.active = Some(0);
+        app.state.selected = 0;
+
+        let (cwd, identity) = app
+            .spawn_context_for_workspace(0, None, Some("/tmp/other".into()))
+            .unwrap();
+
+        assert_eq!(cwd, worktree_path);
+        assert_eq!(identity.unwrap().worktree.branch.as_deref(), Some("dev"));
+    }
+
+    #[test]
+    fn workspace_spawn_context_reports_missing_worktree_path() {
+        let mut app = test_app();
+        let missing_path = std::env::temp_dir().join("herdr-missing-worktree-path");
+        let _ = std::fs::remove_dir_all(&missing_path);
+        let mut workspace = Workspace::test_new("missing-worktree");
+        workspace.runtime_identity = Some(crate::workspace::RuntimeWorkspaceIdentity {
+            repo: crate::workspace::RepoWorkspaceIdentity {
+                id: "/repos/herdr".into(),
+                path: "/repos/herdr".into(),
+            },
+            worktree: crate::workspace::WorktreeEnvironmentIdentity {
+                id: format!("{}#branch:gone", missing_path.display()),
+                path: missing_path.clone(),
+                branch: Some("gone".into()),
+                head: Some("abc".into()),
+            },
+        });
+        app.state.workspaces = vec![workspace];
+        app.state.active = Some(0);
+        app.state.selected = 0;
+
+        let error = app
+            .spawn_context_for_workspace(0, None, Some("/tmp/other".into()))
+            .unwrap_err();
+
+        assert!(error.contains("worktree path no longer exists"));
+        assert!(error.contains(&missing_path.display().to_string()));
+    }
+
+    #[test]
     fn server_stop_request_sets_should_quit_flag() {
         let mut app = test_app();
 

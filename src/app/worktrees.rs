@@ -1072,6 +1072,50 @@ mod tests {
         }
     }
 
+    #[test]
+    fn set_worktree_membership_attaches_runtime_identity_to_workspace_and_panes() {
+        let mut app = app_for_worktree_tests();
+        let root = unique_temp_path("membership-runtime-identity");
+        let repo = root.join("repo");
+        let checkout = repo.join("main");
+        std::fs::create_dir_all(&checkout).unwrap();
+        let mut workspace = crate::workspace::Workspace::test_adversarial_identity_state();
+        workspace.identity_cwd = checkout.clone();
+        app.state.workspaces = vec![workspace];
+        app.state.active = Some(0);
+        app.state.selected = 0;
+        app.state.ensure_test_terminals();
+
+        app.set_worktree_membership(
+            0,
+            crate::workspace::WorktreeSpaceMembership {
+                key: repo.display().to_string(),
+                label: "repo".into(),
+                repo_root: repo.clone(),
+                checkout_path: checkout.clone(),
+                is_linked_worktree: false,
+            },
+            false,
+        );
+
+        let identity = app.state.workspaces[0]
+            .runtime_identity
+            .as_ref()
+            .expect("workspace should have runtime identity");
+        assert_eq!(identity.repo.path, repo);
+        assert_eq!(identity.worktree.path, checkout);
+        for terminal_id in app.state.terminal_ids_for_workspace(0) {
+            assert_eq!(
+                app.state.terminals[&terminal_id]
+                    .runtime_identity
+                    .as_ref()
+                    .map(|identity| identity.worktree.path.clone()),
+                Some(checkout.clone())
+            );
+        }
+        app.state.assert_invariants_for_test();
+    }
+
     #[tokio::test]
     async fn ui_create_workspace_emits_initial_workspace_tab_and_pane_events() {
         let event_hub = crate::api::EventHub::default();

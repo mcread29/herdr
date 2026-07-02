@@ -539,10 +539,30 @@ impl AppState {
                 let tab = ws.active_tab()?;
                 tab.cwd_for_pane(tab.layout.focused(), &self.terminals, terminal_runtimes)
             });
-        let cwd = Some(super::creation::resolve_new_terminal_cwd(
-            &self.new_terminal_cwd,
-            follow_cwd,
-        ));
+        let runtime_identity = self
+            .active
+            .and_then(|i| self.workspaces.get(i))
+            .and_then(|ws| {
+                ws.runtime_identity.clone().or_else(|| {
+                    ws.worktree_space()
+                        .map(crate::workspace::runtime_identity_for_membership)
+                })
+            });
+        let cwd = if let Some(identity) = runtime_identity.as_ref() {
+            if !identity.worktree.path.is_dir() {
+                self.config_diagnostic = Some(format!(
+                    "worktree path no longer exists: {}",
+                    identity.worktree.path.display()
+                ));
+                return;
+            }
+            Some(identity.worktree.path.clone())
+        } else {
+            Some(super::creation::resolve_new_terminal_cwd(
+                &self.new_terminal_cwd,
+                follow_cwd,
+            ))
+        };
 
         let previous_focus = self.current_pane_focus_target();
         if let Some(ws_idx) = self.active {
@@ -560,6 +580,8 @@ impl AppState {
                 Vec::new(),
             ) {
                 let new_id = new_pane.pane_id;
+                let mut new_pane = new_pane;
+                new_pane.terminal.runtime_identity = runtime_identity;
                 terminal_runtimes.insert(new_pane.terminal.id.clone(), new_pane.runtime);
                 self.remove_alias_shadowed_by_new_pane(new_id);
                 self.terminals

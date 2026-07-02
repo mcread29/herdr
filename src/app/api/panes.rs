@@ -50,10 +50,13 @@ impl App {
             Err((code, message)) => return encode_error(id, &code, message),
         };
         let (rows, cols) = self.state.estimate_pane_size();
-        let split_cwd = params.cwd.map(std::path::PathBuf::from).or_else(|| {
-            let follow_cwd = self.cwd_for_pane_in_workspace(ws_idx, target_pane_id);
-            Some(self.resolve_new_terminal_cwd(follow_cwd))
-        });
+        let explicit_cwd = params.cwd.map(std::path::PathBuf::from);
+        let follow_cwd = self.cwd_for_pane_in_workspace(ws_idx, target_pane_id);
+        let (split_cwd, runtime_identity) =
+            match self.spawn_context_for_workspace(ws_idx, explicit_cwd, follow_cwd) {
+                Ok((cwd, identity)) => (Some(cwd), identity),
+                Err(message) => return encode_error(id, "worktree_missing", message),
+            };
         let default_shell = self.state.default_shell.clone();
         let scrollback_limit_bytes = self.state.pane_scrollback_limit_bytes;
         let host_terminal_theme = self.state.host_terminal_theme;
@@ -104,6 +107,8 @@ impl App {
                 .record_pane_focus_change(previous_focus, ws_idx, new_pane.pane_id);
             self.state.mode = Mode::Terminal;
         }
+        let mut new_pane = new_pane;
+        new_pane.terminal.runtime_identity = runtime_identity;
         self.terminal_runtimes
             .insert(new_pane.terminal.id.clone(), new_pane.runtime);
         self.state

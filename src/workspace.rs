@@ -22,15 +22,19 @@ mod tab;
 
 #[cfg(test)]
 use self::git::git_ahead_behind;
-pub(crate) use self::tab::MovedPane;
+#[cfg(test)]
+pub(crate) use self::identity::{RepoWorkspaceIdentity, WorktreeEnvironmentIdentity};
 pub use self::{
     discovery::{discover_repo_workspaces, WorkspaceDiscoverySummary},
     git::{
         derive_label_from_cwd, git_branch, git_space_metadata, git_status_cache_key,
         GitSpaceMetadata, GitStatusCacheEntry,
     },
-    identity::RuntimeWorkspaceIdentity,
     tab::{NewPane, Tab},
+};
+pub(crate) use self::{
+    identity::{runtime_identity_for_membership, RuntimeWorkspaceIdentity},
+    tab::MovedPane,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

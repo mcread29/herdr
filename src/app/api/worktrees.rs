@@ -452,13 +452,24 @@ impl App {
         membership: crate::workspace::WorktreeSpaceMembership,
         emit_update: bool,
     ) {
+        let runtime_identity = crate::workspace::runtime_identity_for_membership(&membership);
         let changed = if let Some(workspace) = self.state.workspaces.get_mut(ws_idx) {
-            if workspace.worktree_space.as_ref() == Some(&membership) {
-                false
-            } else {
-                workspace.worktree_space = Some(membership);
-                true
+            let changed = workspace.worktree_space.as_ref() != Some(&membership)
+                || workspace.runtime_identity.as_ref() != Some(&runtime_identity);
+            workspace.worktree_space = Some(membership);
+            workspace.runtime_identity = Some(runtime_identity.clone());
+            let terminal_ids = workspace
+                .tabs
+                .iter()
+                .flat_map(|tab| tab.panes.values())
+                .map(|pane| pane.attached_terminal_id.clone())
+                .collect::<Vec<_>>();
+            for terminal_id in terminal_ids {
+                if let Some(terminal) = self.state.terminals.get_mut(&terminal_id) {
+                    terminal.runtime_identity = Some(runtime_identity.clone());
+                }
             }
+            changed
         } else {
             false
         };

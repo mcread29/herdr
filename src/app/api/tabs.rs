@@ -62,9 +62,13 @@ impl App {
         } else {
             return encode_error(id, "workspace_not_found", "no active workspace");
         };
-        let cwd = cwd.map(PathBuf::from).unwrap_or_else(|| {
-            self.resolve_new_terminal_cwd(self.focused_pane_cwd_in_workspace(ws_idx))
-        });
+        let explicit_cwd = cwd.map(PathBuf::from);
+        let follow_cwd = self.focused_pane_cwd_in_workspace(ws_idx);
+        let (cwd, runtime_identity) =
+            match self.spawn_context_for_workspace(ws_idx, explicit_cwd, follow_cwd) {
+                Ok(context) => context,
+                Err(message) => return encode_error(id, "worktree_missing", message),
+            };
         let (rows, cols) = self.state.estimate_pane_size();
         let default_shell = self.state.default_shell.clone();
         let scrollback_limit_bytes = self.state.pane_scrollback_limit_bytes;
@@ -90,7 +94,8 @@ impl App {
                 )
             });
         match result {
-            Ok((tab_idx, terminal, runtime)) => {
+            Ok((tab_idx, mut terminal, runtime)) => {
+                terminal.runtime_identity = runtime_identity;
                 self.terminal_runtimes.insert(terminal.id.clone(), runtime);
                 self.state.terminals.insert(terminal.id.clone(), terminal);
                 self.state.remove_alias_shadowed_by_new_pane(

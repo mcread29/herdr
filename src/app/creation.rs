@@ -59,6 +59,37 @@ impl App {
         resolve_new_terminal_cwd(&self.state.new_terminal_cwd, follow_cwd)
     }
 
+    pub(super) fn runtime_identity_for_workspace(
+        &self,
+        ws_idx: usize,
+    ) -> Option<crate::workspace::RuntimeWorkspaceIdentity> {
+        let ws = self.state.workspaces.get(ws_idx)?;
+        ws.runtime_identity.clone().or_else(|| {
+            ws.worktree_space()
+                .map(crate::workspace::runtime_identity_for_membership)
+        })
+    }
+
+    pub(super) fn spawn_context_for_workspace(
+        &self,
+        ws_idx: usize,
+        explicit_cwd: Option<PathBuf>,
+        follow_cwd: Option<PathBuf>,
+    ) -> Result<(PathBuf, Option<crate::workspace::RuntimeWorkspaceIdentity>), String> {
+        let runtime_identity = self.runtime_identity_for_workspace(ws_idx);
+        if let Some(cwd) = explicit_cwd {
+            return Ok((cwd, runtime_identity));
+        }
+        if let Some(identity) = runtime_identity {
+            let cwd = identity.worktree.path.clone();
+            if !cwd.is_dir() {
+                return Err(format!("worktree path no longer exists: {}", cwd.display()));
+            }
+            return Ok((cwd, Some(identity)));
+        }
+        Ok((self.resolve_new_terminal_cwd(follow_cwd), None))
+    }
+
     pub(super) fn workspace_creation_source(&self) -> Option<usize> {
         if self.state.mode == Mode::Navigate
             && self.state.workspaces.get(self.state.selected).is_some()
@@ -95,7 +126,16 @@ impl App {
             .state
             .active
             .and_then(|ws_idx| self.seed_cwd_from_workspace(ws_idx));
-        let initial_cwd = self.resolve_new_terminal_cwd(follow_cwd);
+        let Some(ws_idx) = self.state.active else {
+            return;
+        };
+        let (initial_cwd, _) = match self.spawn_context_for_workspace(ws_idx, None, follow_cwd) {
+            Ok(context) => context,
+            Err(message) => {
+                self.state.config_diagnostic = Some(message);
+                return;
+            }
+        };
         match self.create_tab_with_options(initial_cwd, true) {
             Ok(created_idx) => {
                 let created_workspace = active_before.is_none();
@@ -139,8 +179,9 @@ impl App {
             return self.create_workspace_with_options(initial_cwd, focus);
         };
         let (rows, cols) = self.state.estimate_pane_size();
+        let runtime_identity = self.runtime_identity_for_workspace(ws_idx);
         let ws = &mut self.state.workspaces[ws_idx];
-        let (idx, terminal, runtime) = ws.create_tab(
+        let (idx, mut terminal, runtime) = ws.create_tab(
             rows,
             cols,
             initial_cwd,
@@ -149,6 +190,7 @@ impl App {
             crate::pane::PaneShellConfig::new(&self.state.default_shell, self.state.shell_mode),
             Vec::new(),
         )?;
+        terminal.runtime_identity = runtime_identity;
         let root_pane = ws.tabs[idx].root_pane;
         self.terminal_runtimes.insert(terminal.id.clone(), runtime);
         self.state.terminals.insert(terminal.id.clone(), terminal);

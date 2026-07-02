@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use super::{git_branch, WorktreeSpaceMembership};
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RepoWorkspaceIdentity {
     pub id: String,
@@ -47,6 +49,33 @@ pub(crate) fn worktree_environment_identity(
         branch,
         head,
     }
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+fn git_head(cwd: &Path) -> Option<String> {
+    let output = std::process::Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .args(["rev-parse", "--verify", "HEAD"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let head = String::from_utf8(output.stdout).ok()?;
+    let head = head.trim();
+    (!head.is_empty()).then(|| head.to_string())
+}
+
+pub(crate) fn runtime_identity_for_membership(
+    membership: &WorktreeSpaceMembership,
+) -> RuntimeWorkspaceIdentity {
+    runtime_workspace_identity(
+        &membership.repo_root,
+        &membership.checkout_path,
+        git_branch(&membership.checkout_path),
+        git_head(&membership.checkout_path),
+    )
 }
 
 #[cfg_attr(not(test), allow(dead_code))]

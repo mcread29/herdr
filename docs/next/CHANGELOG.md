@@ -16,6 +16,7 @@
 - Added `ui.hide_tab_bar_when_single_tab` to hide the tab row when a workspace has one tab. (#448)
 
 ### Changed
+- New tabs and panes in a Trellis worktree environment now default to the active worktree checkout and report a clear error if that checkout was deleted.
 - Updated root CLI help, completion descriptions, and first-run onboarding to introduce Trellis workspace/worktree language on the Herdr-compatible runtime.
 - Bumped the client/server protocol version to 15 for socket API placement mutation event and response compatibility.
 
