@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Added optional repo/worktree `runtime_identity` fields to workspace and pane API payloads so Trellis runtime resources can preserve stable worktree ownership while legacy sessions remain unscoped.
 - Added `workspace.discover` and `herdr workspace discover` for read-only Trellis repo workspace discovery under the configured `[workspace].repos_root` (default `~/repos`).
 - Added `[workspace].repos_root` to configure Trellis repo workspace discovery.
 - Added Trellis workspace-first CLI aliases: `herdr open`, `herdr shell`, `herdr workspace open`, and `herdr worktree switch`, while keeping the existing Herdr command paths compatible.

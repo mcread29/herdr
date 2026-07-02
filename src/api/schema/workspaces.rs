@@ -42,6 +42,33 @@ pub struct WorkspaceInfo {
     pub agent_status: AgentStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worktree: Option<WorkspaceWorktreeInfo>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime_identity: Option<RuntimeWorkspaceIdentityInfo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct RuntimeWorkspaceIdentityInfo {
+    pub repo_id: String,
+    pub repo_path: String,
+    pub worktree_id: String,
+    pub worktree_path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub head: Option<String>,
+}
+
+impl From<&crate::workspace::RuntimeWorkspaceIdentity> for RuntimeWorkspaceIdentityInfo {
+    fn from(identity: &crate::workspace::RuntimeWorkspaceIdentity) -> Self {
+        Self {
+            repo_id: identity.repo.id.clone(),
+            repo_path: identity.repo.path.display().to_string(),
+            worktree_id: identity.worktree.id.clone(),
+            worktree_path: identity.worktree.path.display().to_string(),
+            branch: identity.worktree.branch.clone(),
+            head: identity.worktree.head.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

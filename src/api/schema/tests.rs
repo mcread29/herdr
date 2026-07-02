@@ -546,6 +546,7 @@ fn worktree_request_and_response_round_trip() {
                     checkout_path: "/worktrees/herdr/worktree-api".into(),
                     is_linked_worktree: true,
                 }),
+                runtime_identity: None,
             },
             tab: TabInfo {
                 tab_id: "w_1:1".into(),
@@ -572,6 +573,7 @@ fn worktree_request_and_response_round_trip() {
                 custom_status: None,
                 state_labels: HashMap::new(),
                 agent_session: None,
+                runtime_identity: None,
                 revision: 0,
             },
             worktree: WorktreeInfo {
@@ -628,6 +630,7 @@ fn worktree_lifecycle_events_round_trip() {
             checkout_path: "/worktrees/herdr/worktree-api".into(),
             is_linked_worktree: true,
         }),
+        runtime_identity: None,
     };
     let worktree = WorktreeInfo {
         path: "/worktrees/herdr/worktree-api".into(),
@@ -974,6 +977,7 @@ fn create_response_round_trips_with_root_pane() {
                 custom_status: None,
                 state_labels: HashMap::new(),
                 agent_session: None,
+                runtime_identity: None,
                 revision: 0,
             },
         },

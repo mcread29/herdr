@@ -399,6 +399,11 @@ impl App {
             custom_status: presentation.custom_status,
             state_labels: presentation.state_labels,
             agent_session: terminal_agent_session_info(terminal),
+            runtime_identity: terminal
+                .runtime_identity
+                .as_ref()
+                .or(ws.runtime_identity.as_ref())
+                .map(crate::api::schema::RuntimeWorkspaceIdentityInfo::from),
             revision: terminal.revision,
         })
     }
@@ -446,6 +451,10 @@ impl App {
                     checkout_path: space.checkout_path.display().to_string(),
                     is_linked_worktree: space.is_linked_worktree,
                 }),
+            runtime_identity: ws
+                .runtime_identity
+                .as_ref()
+                .map(crate::api::schema::RuntimeWorkspaceIdentityInfo::from),
         }
     }
 }

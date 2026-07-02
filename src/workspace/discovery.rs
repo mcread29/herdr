@@ -135,8 +135,9 @@ fn discover_repo_candidate(
             .then(left.path.cmp(&right.path))
     });
 
+    let repo_identity = super::identity::repo_workspace_identity(&canonical_candidate);
     Some(RepoWorkspace {
-        id: canonical_candidate.display().to_string(),
+        id: repo_identity.id,
         name: candidate
             .file_name()
             .and_then(|name| name.to_str())
@@ -160,14 +161,14 @@ fn worktree_environment(
         .or_else(|| canonical_path.strip_prefix(repos_root).ok())
         .map(|path| path.display().to_string())
         .filter(|path| !path.is_empty());
-    let identity_suffix = entry
-        .branch
-        .as_deref()
-        .or(entry.head.as_deref())
-        .unwrap_or_else(|| canonical_path.to_str().unwrap_or("worktree"));
+    let identity = super::identity::worktree_environment_identity(
+        &canonical_path,
+        entry.branch.clone(),
+        entry.head.clone(),
+    );
 
     WorktreeEnvironment {
-        id: format!("{}#{identity_suffix}", canonical_path.display()),
+        id: identity.id,
         path: canonical_path.display().to_string(),
         relative_path,
         branch: entry.branch,

@@ -211,6 +211,8 @@ Goal: attach panes, tasks, agents, and layouts to repo + worktree identity while
 
 ### Milestone 3.1: identity model
 
+Status: Complete for additive repo/worktree runtime identity fields.
+
 Deliverables:
 
 - Define stable IDs for repo workspaces and worktree environments based on canonical paths plus branch/HEAD metadata where needed.
@@ -223,6 +225,13 @@ Acceptance criteria:
 - Nested worktrees do not collide.
 - Existing persisted sessions load after the schema change.
 - Identity invariants are covered by tests.
+
+Implemented:
+
+- Added `RuntimeWorkspaceIdentity` with repo and worktree IDs derived from canonical paths plus branch or detached HEAD metadata.
+- Added optional `runtime_identity` fields to workspace snapshots, pane snapshots, terminal runtime state, and workspace/pane API payloads.
+- Old snapshots and current fixtures continue to parse with `runtime_identity: None`, preserving legacy/unscoped sessions.
+- Added identity tests for nested worktree non-collision, detached HEAD IDs, old snapshot compatibility, additive persisted fields, and adversarial AppState invariants.
 
 ### Milestone 3.2: spawn context
 

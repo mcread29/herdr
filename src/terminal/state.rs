@@ -93,6 +93,7 @@ pub struct TerminalState {
     pub respawn_shell_on_exit: bool,
     recent_agent_process_exit_at: Option<Instant>,
     pub pending_agent_resume_plan: Option<crate::agent_resume::AgentResumePlan>,
+    pub runtime_identity: Option<crate::workspace::RuntimeWorkspaceIdentity>,
 }
 
 impl TerminalState {
@@ -120,6 +121,7 @@ impl TerminalState {
             respawn_shell_on_exit: false,
             recent_agent_process_exit_at: None,
             pending_agent_resume_plan: None,
+            runtime_identity: None,
         }
     }
 

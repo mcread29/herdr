@@ -55,6 +55,8 @@ pub struct WorkspaceSnapshot {
     pub identity_cwd: PathBuf,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worktree_space: Option<crate::workspace::WorktreeSpaceMembership>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime_identity: Option<crate::workspace::RuntimeWorkspaceIdentity>,
     #[serde(default)]
     pub public_pane_numbers: HashMap<u32, usize>,
     #[serde(default)]
@@ -105,6 +107,8 @@ pub struct PaneSnapshot {
     pub agent_session: Option<PaneAgentSessionSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launch_argv: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime_identity: Option<crate::workspace::RuntimeWorkspaceIdentity>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,6 +160,7 @@ impl From<LegacyWorkspaceSnapshot> for WorkspaceSnapshot {
             custom_name: snap.custom_name,
             identity_cwd,
             worktree_space: None,
+            runtime_identity: None,
             public_pane_numbers: HashMap::new(),
             next_public_pane_number: 0,
             public_tab_numbers: Vec::new(),
@@ -289,6 +294,7 @@ fn capture_workspace(
             .resolved_identity_cwd_from(terminals, terminal_runtimes)
             .unwrap_or_else(|| ws.identity_cwd.clone()),
         worktree_space: ws.worktree_space.clone(),
+        runtime_identity: ws.runtime_identity.clone(),
         public_pane_numbers: ws
             .public_pane_numbers
             .iter()
@@ -366,6 +372,11 @@ fn capture_tab(
                 agent_name,
                 agent_session,
                 launch_argv,
+                runtime_identity: tab
+                    .panes
+                    .get(id)
+                    .and_then(|pane| terminals.get(&pane.attached_terminal_id))
+                    .and_then(|terminal| terminal.runtime_identity.clone()),
             },
         );
     }
@@ -608,6 +619,7 @@ mod tests {
                 agent_name: None,
                 agent_session: None,
                 launch_argv: None,
+                runtime_identity: None,
             },
         );
         panes.insert(
@@ -618,6 +630,7 @@ mod tests {
                 agent_name: None,
                 agent_session: None,
                 launch_argv: None,
+                runtime_identity: None,
             },
         );
 
@@ -627,6 +640,7 @@ mod tests {
                 custom_name: Some("pi-mono".to_string()),
                 identity_cwd: PathBuf::from("/home/can/Projects/herdr"),
                 worktree_space: None,
+                runtime_identity: None,
                 public_pane_numbers: HashMap::from([(0, 1), (1, 2)]),
                 next_public_pane_number: 3,
                 public_tab_numbers: vec![1],
@@ -691,6 +705,69 @@ mod tests {
         assert_eq!(
             snap.workspaces[1].identity_cwd,
             PathBuf::from("/home/test/projects/project-b")
+        );
+        assert!(snap
+            .workspaces
+            .iter()
+            .all(|ws| ws.runtime_identity.is_none()));
+    }
+
+    #[test]
+    fn runtime_identity_fields_are_additive() {
+        let json = serde_json::json!({
+            "version": SNAPSHOT_VERSION,
+            "workspaces": [{
+                "id": "wtest",
+                "identity_cwd": "/repos/herdr/init0/dev",
+                "runtime_identity": {
+                    "repo": { "id": "/repos/herdr", "path": "/repos/herdr" },
+                    "worktree": {
+                        "id": "/repos/herdr/init0/dev#branch:dev",
+                        "path": "/repos/herdr/init0/dev",
+                        "branch": "dev",
+                        "head": "abc123"
+                    }
+                },
+                "tabs": [{
+                    "layout": { "Pane": 0 },
+                    "panes": {
+                        "0": {
+                            "cwd": "/repos/herdr/init0/dev",
+                            "runtime_identity": {
+                                "repo": { "id": "/repos/herdr", "path": "/repos/herdr" },
+                                "worktree": {
+                                    "id": "/repos/herdr/init0/dev#branch:dev",
+                                    "path": "/repos/herdr/init0/dev",
+                                    "branch": "dev",
+                                    "head": "abc123"
+                                }
+                            }
+                        }
+                    },
+                    "zoomed": false,
+                    "focused": 0,
+                    "root_pane": 0
+                }],
+                "active_tab": 0
+            }],
+            "active": 0,
+            "selected": 0
+        })
+        .to_string();
+
+        let snap = parse_snapshot(&json).unwrap();
+        let identity = snap.workspaces[0]
+            .runtime_identity
+            .as_ref()
+            .expect("workspace identity should parse");
+        assert_eq!(identity.repo.id, "/repos/herdr");
+        assert_eq!(identity.worktree.branch.as_deref(), Some("dev"));
+        assert_eq!(
+            snap.workspaces[0].tabs[0].panes[&0]
+                .runtime_identity
+                .as_ref()
+                .map(|identity| identity.worktree.id.as_str()),
+            Some("/repos/herdr/init0/dev#branch:dev")
         );
     }
 
@@ -1160,6 +1237,7 @@ mod tests {
                 agent_name: None,
                 agent_session: None,
                 launch_argv: None,
+                runtime_identity: None,
             },
         );
         panes.insert(
@@ -1172,6 +1250,7 @@ mod tests {
                 agent_name: None,
                 agent_session: None,
                 launch_argv: None,
+                runtime_identity: None,
             },
         );
 
@@ -1182,6 +1261,7 @@ mod tests {
                 custom_name: Some("fallback test".to_string()),
                 identity_cwd: PathBuf::from("/tmp"),
                 worktree_space: None,
+                runtime_identity: None,
                 public_pane_numbers: HashMap::new(),
                 next_public_pane_number: 0,
                 public_tab_numbers: Vec::new(),

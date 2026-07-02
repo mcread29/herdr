@@ -728,6 +728,16 @@
               "minimum": 0,
               "type": "integer"
             },
+            "runtime_identity": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/event/$defs/RuntimeWorkspaceIdentityInfo"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "state_labels": {
               "additionalProperties": {
                 "type": "string"
@@ -758,6 +768,41 @@
             "focused",
             "agent_status",
             "revision"
+          ],
+          "type": "object"
+        },
+        "RuntimeWorkspaceIdentityInfo": {
+          "properties": {
+            "branch": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "head": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repo_id": {
+              "type": "string"
+            },
+            "repo_path": {
+              "type": "string"
+            },
+            "worktree_id": {
+              "type": "string"
+            },
+            "worktree_path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo_id",
+            "repo_path",
+            "worktree_id",
+            "worktree_path"
           ],
           "type": "object"
         },
@@ -823,6 +868,16 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "runtime_identity": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/event/$defs/RuntimeWorkspaceIdentityInfo"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "tab_count": {
               "format": "uint",
@@ -6219,6 +6274,16 @@
               "minimum": 0,
               "type": "integer"
             },
+            "runtime_identity": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/RuntimeWorkspaceIdentityInfo"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "state_labels": {
               "additionalProperties": {
                 "type": "string"
@@ -8352,6 +8417,41 @@
             }
           ]
         },
+        "RuntimeWorkspaceIdentityInfo": {
+          "properties": {
+            "branch": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "head": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repo_id": {
+              "type": "string"
+            },
+            "repo_path": {
+              "type": "string"
+            },
+            "worktree_id": {
+              "type": "string"
+            },
+            "worktree_path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo_id",
+            "repo_path",
+            "worktree_id",
+            "worktree_path"
+          ],
+          "type": "object"
+        },
         "ServerCapabilities": {
           "properties": {
             "detached_server_daemon": {
@@ -8535,6 +8635,16 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "runtime_identity": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/RuntimeWorkspaceIdentityInfo"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "tab_count": {
               "format": "uint",
