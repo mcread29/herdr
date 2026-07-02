@@ -419,6 +419,164 @@ pub(super) fn render_remove_worktree_overlay(app: &AppState, frame: &mut Frame, 
     );
 }
 
+pub(super) fn render_repo_launcher_overlay(app: &AppState, frame: &mut Frame, area: Rect) {
+    let Some(inner) = render_modal_shell(frame, area, 76, 24, &app.palette) else {
+        return;
+    };
+
+    let Some(launcher) = app.repo_launcher.as_ref() else {
+        frame.render_widget(
+            Paragraph::new("Discovering repo workspaces…")
+                .style(Style::default().fg(app.palette.text)),
+            inner,
+        );
+        return;
+    };
+
+    let rows = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Min(3),
+        Constraint::Length(2),
+    ])
+    .split(inner);
+    let title = if launcher.choosing_worktree {
+        launcher
+            .selected_repo()
+            .map(|repo| format!("choose worktree for {}", repo.name))
+            .unwrap_or_else(|| "choose worktree".to_string())
+    } else {
+        "open repo workspace".to_string()
+    };
+    render_modal_header(frame, rows[0], &title, &app.palette);
+
+    let mut lines = Vec::new();
+    if launcher.discovery.repositories.is_empty() {
+        let message = launcher
+            .discovery
+            .diagnostics
+            .first()
+            .cloned()
+            .unwrap_or_else(|| {
+                format!(
+                    "No repo workspaces found under {}",
+                    launcher.discovery.repos_root
+                )
+            });
+        lines.push(Line::from(Span::styled(
+            message,
+            Style::default().fg(app.palette.overlay1),
+        )));
+    } else if launcher.choosing_worktree {
+        if let Some(repo) = launcher.selected_repo() {
+            for (idx, worktree) in repo.worktrees.iter().enumerate() {
+                let selected = idx == launcher.selected_worktree;
+                lines.push(repo_launcher_worktree_line(app, worktree, selected));
+            }
+        }
+    } else {
+        for (idx, repo) in launcher.discovery.repositories.iter().enumerate() {
+            let selected = idx == launcher.selected_repo;
+            let style = if selected {
+                Style::default()
+                    .fg(panel_contrast_fg(&app.palette))
+                    .bg(app.palette.accent)
+                    .add_modifier(Modifier::BOLD)
+            } else {
+                Style::default().fg(app.palette.text)
+            };
+            let runtime_panes: usize = repo
+                .worktrees
+                .iter()
+                .filter_map(|worktree| worktree.runtime.as_ref())
+                .map(|runtime| runtime.pane_count)
+                .sum();
+            let suffix = if runtime_panes > 0 {
+                format!(
+                    "  {} worktrees · {} panes",
+                    repo.worktrees.len(),
+                    runtime_panes
+                )
+            } else {
+                format!("  {} worktrees", repo.worktrees.len())
+            };
+            lines.push(Line::from(vec![
+                Span::styled(if selected { "› " } else { "  " }, style),
+                Span::styled(&repo.name, style),
+                Span::styled(
+                    suffix,
+                    if selected {
+                        style
+                    } else {
+                        Style::default().fg(app.palette.overlay1)
+                    },
+                ),
+            ]));
+        }
+    }
+
+    if let Some(error) = &launcher.error {
+        lines.push(Line::from(Span::styled(
+            error,
+            Style::default().fg(app.palette.red),
+        )));
+    }
+
+    frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), rows[1]);
+    frame.render_widget(
+        Paragraph::new("↑↓/j/k select · enter open · esc back")
+            .style(Style::default().fg(app.palette.overlay0)),
+        rows[2],
+    );
+}
+
+fn repo_launcher_worktree_line<'a>(
+    app: &AppState,
+    worktree: &'a crate::workspace::WorktreeEnvironment,
+    selected: bool,
+) -> Line<'a> {
+    let style = if selected {
+        Style::default()
+            .fg(panel_contrast_fg(&app.palette))
+            .bg(app.palette.accent)
+            .add_modifier(Modifier::BOLD)
+    } else {
+        Style::default().fg(app.palette.text)
+    };
+    let label = worktree
+        .branch
+        .as_deref()
+        .or(worktree.relative_path.as_deref())
+        .unwrap_or(&worktree.path);
+    let mut meta = Vec::new();
+    if worktree.detached {
+        meta.push("detached".to_string());
+    }
+    if worktree.locked {
+        meta.push("locked".to_string());
+    }
+    if let Some(runtime) = &worktree.runtime {
+        meta.push(format!("{} panes", runtime.pane_count));
+        meta.push(format!("{:?}", runtime.agent_status).to_lowercase());
+    }
+    let suffix = if meta.is_empty() {
+        String::new()
+    } else {
+        format!("  {}", meta.join(" · "))
+    };
+    Line::from(vec![
+        Span::styled(if selected { "› " } else { "  " }, style),
+        Span::styled(label.to_string(), style),
+        Span::styled(
+            suffix,
+            if selected {
+                style
+            } else {
+                Style::default().fg(app.palette.overlay1)
+            },
+        ),
+    ])
+}
+
 pub(super) fn render_open_existing_worktree_overlay(app: &AppState, frame: &mut Frame, area: Rect) {
     let Some(open) = app.worktree_open.as_ref() else {
         return;

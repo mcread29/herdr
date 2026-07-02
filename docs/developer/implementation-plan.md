@@ -305,18 +305,33 @@ Implemented:
 
 Goal: reshape the TUI around repo/worktree workflows while preserving real terminal interaction as the main work surface.
 
+Readiness: Phase 4 can start now. Phases 1-3 provide the required backend foundation: read-only workspace discovery, repo/worktree runtime identity, worktree-aware spawn context, scoped persistence, and runtime summaries for open worktrees.
+
+Implementation recommendations before and during Phase 4:
+
+- Treat `workspace.discover` as the initial data source for launcher/dashboard/switcher UI. Do not scan Git or mutate runtime state from render code.
+- Keep Phase 4 UI additive. Existing Herdr workspace, pane, tab, and command flows must remain available while Trellis repo/worktree flows become primary.
+- Define "open repo workspace" as a selection flow over discovered worktrees, not as a new ambiguous runtime object. If a repo has one worktree, opening the repo may open that worktree directly. If it has multiple worktrees, show the worktree list and make the user choose. If a default/recent worktree is added later, make it explicit and visible.
+- Hide unavailable metadata until the server owns it. `workspace.discover` currently has repo/worktree identity plus optional runtime summaries for open worktrees. Dirty worktree counts, last-opened time, and recent/active history need separate backend state or Git-status work before they can be shown reliably.
+- Do not introduce a dedicated task-runner UI as if tasks are already a separate runtime concept. Until a task model/API exists, represent running work through panes and agent status, or explicitly label task-related commands as future work.
+- Preserve the runtime/client boundary. Repo/worktree facts and actions belong in server/API state; launcher selection, filtering, highlighting, modal visibility, and mouse state belong in the TUI.
+- Reuse existing Herdr modal, menu, sidebar, command, and status patterns. Avoid a one-off launcher/dashboard visual system.
+- Prefer narrow state-machine tests for launcher/switcher/command-palette behavior before adding PTY-heavy integration coverage.
+
 ### Milestone 4.1: workspace launcher
 
 Deliverables:
 
 - Add a launcher surface for discovered repo workspaces.
-- Show repo name, recent/active worktree, dirty worktree count when available, running resource count, and last opened time when available.
-- Provide keyboard and mouse actions to open a repo workspace.
+- Show repo name, discovered worktrees, and currently available runtime summary data such as running pane count and aggregate agent status for open worktrees.
+- Reserve UI slots for recent/active worktree, dirty worktree count, and last-opened time only when reliable backend data exists; otherwise hide those fields instead of showing placeholders or guessing from directory names.
+- Provide keyboard and mouse actions to open a repo workspace. Opening a repo with multiple worktrees should route to worktree selection; opening a repo with one worktree may open that worktree directly.
 
 Acceptance criteria:
 
 - Launcher works when no repo is open.
-- Empty or missing repos root has a helpful empty state.
+- Empty or missing repos root has a helpful empty state sourced from discovery diagnostics.
+- Multiple-worktree repos do not pick an implicit target unless a visible default/recent rule has been implemented.
 - Rendering remains pure; discovery and mutations do not happen inside render.
 
 ### Milestone 4.2: repo workspace dashboard
@@ -352,26 +367,29 @@ Acceptance criteria:
 Deliverables:
 
 - Organize commands around repo/worktree outcomes.
-- Add commands such as `open repo workspace`, `switch worktree`, `new shell in active worktree`, `run test task`, and `show dirty worktrees`.
+- Add commands such as `open repo workspace`, `switch worktree`, and `new shell in active worktree` using the existing worktree-aware runtime paths.
+- Treat `run test task` and `show dirty worktrees` as disabled/future commands until task-runner and Git-attention backend data exists, or implement the required backend state first.
 - Keep lower-level pane commands available but secondary.
 
 Acceptance criteria:
 
 - Command names match product vocabulary.
-- Disabled commands explain missing context, for example no active repo or worktree.
+- Disabled commands explain missing context or missing backend capability, for example no active repo/worktree, task runner not configured, or dirty-status data unavailable.
 - Keyboard and mouse flows remain first-class.
 
 ### Milestone 4.5: status and attention surfaces
 
 Deliverables:
 
-- Add status surfaces for active repo, active worktree, running tasks, blocked agents, and dirty worktrees.
+- Add status surfaces for active repo, active worktree, running panes, and blocked/working agents using runtime identity and existing aggregate agent status.
+- Add running-task and dirty-worktree status only after those concepts have server-owned backend data; do not infer them from labels, scrollback, or TUI-only state.
 - Reuse existing modal/sidebar/status patterns instead of inventing one-off UI.
 - Avoid decorative UI that competes with terminal content.
 
 Acceptance criteria:
 
-- The user can always answer: which repo, which worktree, what is running, what needs attention.
+- The user can always answer: which repo, which worktree, what is running, what needs attention, within the limits of server-owned data.
+- Missing status capabilities are either hidden or explicitly explained; they are not represented as false clean/idle states.
 - Terminal pane content remains the dominant focus in the worktree environment.
 - UI state remains presentation-only and does not become the source of workspace identity.
 

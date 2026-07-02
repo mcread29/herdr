@@ -4,7 +4,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::{
-    state::{WorktreeCreateState, WorktreeOpenEntry, WorktreeOpenState, WorktreeRemoveState},
+    state::{
+        RepoLauncherState, WorktreeCreateState, WorktreeOpenEntry, WorktreeOpenState,
+        WorktreeRemoveState,
+    },
     App, Mode,
 };
 #[cfg(test)]
@@ -232,6 +235,87 @@ impl App {
             error: None,
         });
         self.state.mode = Mode::OpenExistingWorktree;
+    }
+
+    pub(crate) fn open_repo_launcher(&mut self) {
+        let mut discovery = crate::workspace::discover_repo_workspaces(&self.state.repos_root);
+        self.attach_runtime_to_workspace_discovery(&mut discovery);
+        self.state.repo_launcher = Some(RepoLauncherState {
+            discovery,
+            selected_repo: 0,
+            selected_worktree: 0,
+            choosing_worktree: false,
+            error: None,
+        });
+        self.state.mode = Mode::RepoLauncher;
+    }
+
+    pub(crate) fn handle_repo_launcher_key(&mut self, key: KeyEvent) {
+        match key.code {
+            KeyCode::Esc => {
+                if let Some(launcher) = &mut self.state.repo_launcher {
+                    if launcher.choosing_worktree {
+                        launcher.choosing_worktree = false;
+                        launcher.selected_worktree = 0;
+                        return;
+                    }
+                }
+                self.state.repo_launcher = None;
+                self.state.mode = if self.state.active.is_some() {
+                    Mode::Terminal
+                } else {
+                    Mode::Navigate
+                };
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                if let Some(launcher) = &mut self.state.repo_launcher {
+                    launcher.select_previous();
+                }
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                if let Some(launcher) = &mut self.state.repo_launcher {
+                    launcher.select_next();
+                }
+            }
+            KeyCode::Enter => self.submit_repo_launcher_selection(),
+            _ => {}
+        }
+    }
+
+    pub(crate) fn submit_repo_launcher_selection(&mut self) {
+        let Some(launcher) = self.state.repo_launcher.as_mut() else {
+            return;
+        };
+        let Some(repo) = launcher.selected_repo() else {
+            return;
+        };
+        if !launcher.choosing_worktree && repo.worktrees.len() > 1 {
+            launcher.choosing_worktree = true;
+            launcher.selected_worktree = 0;
+            return;
+        }
+        let Some(worktree) = launcher.selected_worktree() else {
+            launcher.error = Some("No worktree is available for this repo.".into());
+            return;
+        };
+        if worktree.bare || worktree.prunable {
+            launcher.error = Some("That worktree is not openable from the launcher.".into());
+            return;
+        }
+        let path = worktree.path.clone();
+        self.state.repo_launcher = None;
+        self.state.mode = Mode::Terminal;
+        self.dispatch_runtime_mutation(
+            "tui.repo_launcher.open_worktree",
+            crate::api::schema::Method::WorkspaceCreate(
+                crate::api::schema::WorkspaceCreateParams {
+                    cwd: Some(path),
+                    focus: true,
+                    label: None,
+                    env: Default::default(),
+                },
+            ),
+        );
     }
 
     pub(crate) fn handle_worktree_create_key(&mut self, key: KeyEvent) {

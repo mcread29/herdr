@@ -524,6 +524,7 @@ impl App {
             rename_pane_target: None,
             worktree_create: None,
             worktree_open: None,
+            repo_launcher: None,
             worktree_remove: None,
             repos_root,
             worktree_directory,
@@ -970,6 +971,11 @@ impl App {
             if self.state.request_reload_config {
                 self.state.request_reload_config = false;
                 self.reload_config();
+                needs_render = true;
+            }
+
+            if self.state.mode == Mode::RepoLauncher && self.state.repo_launcher.is_none() {
+                self.open_repo_launcher();
                 needs_render = true;
             }
 
@@ -1638,6 +1644,9 @@ impl App {
             }
             Mode::OpenExistingWorktree => {
                 self.handle_worktree_open_key(key_event);
+            }
+            Mode::RepoLauncher => {
+                self.handle_repo_launcher_key(key_event);
             }
             Mode::ConfirmRemoveWorktree => {
                 self.handle_worktree_remove_key(key_event);

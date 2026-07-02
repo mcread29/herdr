@@ -601,6 +601,49 @@ pub struct WorktreeRemoveState {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoLauncherState {
+    pub discovery: crate::workspace::WorkspaceDiscoverySummary,
+    pub selected_repo: usize,
+    pub selected_worktree: usize,
+    pub choosing_worktree: bool,
+    pub error: Option<String>,
+}
+
+impl RepoLauncherState {
+    pub(crate) fn selected_repo(&self) -> Option<&crate::workspace::RepoWorkspace> {
+        self.discovery.repositories.get(self.selected_repo)
+    }
+
+    pub(crate) fn selected_worktree(&self) -> Option<&crate::workspace::WorktreeEnvironment> {
+        self.selected_repo()
+            .and_then(|repo| repo.worktrees.get(self.selected_worktree))
+    }
+
+    pub(crate) fn select_previous(&mut self) {
+        if self.choosing_worktree {
+            self.selected_worktree = self.selected_worktree.saturating_sub(1);
+        } else {
+            self.selected_repo = self.selected_repo.saturating_sub(1);
+            self.selected_worktree = 0;
+        }
+    }
+
+    pub(crate) fn select_next(&mut self) {
+        if self.choosing_worktree {
+            let max = self
+                .selected_repo()
+                .map(|repo| repo.worktrees.len().saturating_sub(1))
+                .unwrap_or(0);
+            self.selected_worktree = (self.selected_worktree + 1).min(max);
+        } else {
+            let max = self.discovery.repositories.len().saturating_sub(1);
+            self.selected_repo = (self.selected_repo + 1).min(max);
+            self.selected_worktree = 0;
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorktreeOpenEntry {
     pub path: std::path::PathBuf,
     pub branch: Option<String>,
@@ -758,6 +801,7 @@ pub enum Mode {
     RenamePane,
     NewLinkedWorktree,
     OpenExistingWorktree,
+    RepoLauncher,
     ConfirmRemoveWorktree,
     Resize,
     ConfirmClose,
@@ -1302,6 +1346,7 @@ pub struct AppState {
     pub rename_pane_target: Option<PaneId>,
     pub worktree_create: Option<WorktreeCreateState>,
     pub worktree_open: Option<WorktreeOpenState>,
+    pub repo_launcher: Option<RepoLauncherState>,
     pub worktree_remove: Option<WorktreeRemoveState>,
     pub repos_root: std::path::PathBuf,
     pub worktree_directory: std::path::PathBuf,
@@ -1654,6 +1699,7 @@ impl AppState {
             rename_pane_target: None,
             worktree_create: None,
             worktree_open: None,
+            repo_launcher: None,
             worktree_remove: None,
             repos_root: std::path::PathBuf::from("/tmp/repos"),
             worktree_directory: std::path::PathBuf::from("/tmp/herdr-worktrees"),
@@ -2118,6 +2164,75 @@ impl AppState {
 mod tests {
     use super::*;
     use crossterm::event::KeyEvent;
+
+    fn test_worktree(path: &str, branch: &str) -> crate::workspace::WorktreeEnvironment {
+        crate::workspace::WorktreeEnvironment {
+            id: path.to_string(),
+            path: path.to_string(),
+            relative_path: Some(path.to_string()),
+            branch: Some(branch.to_string()),
+            head: None,
+            detached: false,
+            bare: false,
+            locked: false,
+            lock_reason: None,
+            prunable: false,
+            prune_reason: None,
+            runtime: None,
+        }
+    }
+
+    #[test]
+    fn repo_launcher_selection_tracks_repo_and_worktree_modes() {
+        let mut launcher = RepoLauncherState {
+            discovery: crate::workspace::WorkspaceDiscoverySummary {
+                repos_root: "/repos".into(),
+                repos_root_exists: true,
+                diagnostics: Vec::new(),
+                repositories: vec![
+                    crate::workspace::RepoWorkspace {
+                        id: "repo-a".into(),
+                        name: "repo-a".into(),
+                        path: "/repos/repo-a".into(),
+                        bare_git_dir: "/repos/repo-a/.git".into(),
+                        worktrees: vec![test_worktree("/work/a-main", "main")],
+                    },
+                    crate::workspace::RepoWorkspace {
+                        id: "repo-b".into(),
+                        name: "repo-b".into(),
+                        path: "/repos/repo-b".into(),
+                        bare_git_dir: "/repos/repo-b/.git".into(),
+                        worktrees: vec![
+                            test_worktree("/work/b-main", "main"),
+                            test_worktree("/work/b-feature", "feature"),
+                        ],
+                    },
+                ],
+            },
+            selected_repo: 0,
+            selected_worktree: 0,
+            choosing_worktree: false,
+            error: None,
+        };
+
+        launcher.select_next();
+        assert_eq!(
+            launcher.selected_repo().map(|repo| repo.name.as_str()),
+            Some("repo-b")
+        );
+        assert_eq!(launcher.selected_worktree, 0);
+
+        launcher.choosing_worktree = true;
+        launcher.select_next();
+        assert_eq!(
+            launcher
+                .selected_worktree()
+                .map(|worktree| worktree.branch.as_deref()),
+            Some(Some("feature"))
+        );
+        launcher.select_previous();
+        assert_eq!(launcher.selected_worktree, 0);
+    }
 
     #[test]
     fn agent_terminal_keeps_final_child_cursor_exposed() {

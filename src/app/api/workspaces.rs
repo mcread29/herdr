@@ -24,7 +24,7 @@ impl App {
         encode_success(id, ResponseResult::WorkspaceDiscovery { discovery })
     }
 
-    fn attach_runtime_to_workspace_discovery(
+    pub(crate) fn attach_runtime_to_workspace_discovery(
         &self,
         discovery: &mut crate::workspace::WorkspaceDiscoverySummary,
     ) {
