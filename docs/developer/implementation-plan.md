@@ -119,6 +119,8 @@ Implemented:
 
 ## Phase 2: repo and worktree discovery
 
+Status: Complete for read-only discovery and summary API.
+
 Goal: make `~/repos` workspace discovery a first-class domain capability without yet attaching runtime sessions to worktrees.
 
 ### Milestone 2.1: repos root configuration
@@ -135,6 +137,12 @@ Acceptance criteria:
 - Invalid or inaccessible repos root produces a clear non-fatal error.
 - Tests cover default expansion and configured paths.
 
+Implemented:
+
+- Added `[workspace].repos_root` with default `~/repos`.
+- App state stores the expanded effective repos root and reloads it from config.
+- `workspace.discover` reports missing/inaccessible roots through diagnostics instead of failing the request.
+
 ### Milestone 2.2: repo workspace discovery
 
 Deliverables:
@@ -150,6 +158,13 @@ Acceptance criteria:
 - Discovery supports multiple repos and stable sorting.
 - Unit tests use temporary fixture repos where practical.
 
+Implemented:
+
+- Discovery scans direct children of the configured repos root.
+- A repo workspace qualifies only when `<repo>/.git` is a bare repository and `git worktree list --porcelain` reports at least one worktree.
+- Non-repo directories and ordinary checkouts are ignored.
+- Fixture tests cover discovery with bare repo workspaces, normal checkout ignores, and nested worktree paths.
+
 ### Milestone 2.3: worktree parsing
 
 Deliverables:
@@ -164,6 +179,12 @@ Acceptance criteria:
 - Display names are derived separately from stable identity.
 - Discovery does not infer worktrees from directory names alone.
 
+Implemented:
+
+- Extended porcelain parsing to capture `HEAD`, branch, detached, bare, locked/lock reason, and prunable/prune reason state.
+- Discovery derives relative display paths from registered worktree paths after parsing Git's porcelain output.
+- Directory names alone never create worktree environments.
+
 ### Milestone 2.4: workspace summary API/state
 
 Deliverables:
@@ -177,6 +198,12 @@ Acceptance criteria:
 - The TUI can request or compute a workspace list without scanning inside render code.
 - Tests can exercise discovery and summaries without PTYs.
 - No panes or runtime sessions are migrated yet.
+
+Implemented:
+
+- Added `RepoWorkspace`, `WorktreeEnvironment`, and `WorkspaceDiscoverySummary` domain structs.
+- Added read-only `workspace.discover` socket API and `herdr workspace discover` CLI wrapper.
+- Discovery is pure filesystem/Git read behavior and does not attach or migrate panes, runtime sessions, layouts, or persisted state.
 
 ## Phase 3: worktree environments and runtime attachment
 

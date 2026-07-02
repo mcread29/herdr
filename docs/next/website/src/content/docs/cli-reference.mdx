@@ -118,6 +118,7 @@ Use `default` as the session name when you need to stop the default session expl
 
 ```bash
 herdr workspace list
+herdr workspace discover [--json]
 herdr workspace open [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]
 herdr workspace create [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]
 herdr workspace get <workspace_id>
@@ -133,6 +134,8 @@ herdr open --cwd ~/project --label api --no-focus
 ```
 
 `herdr open`, `herdr shell`, `herdr workspace open`, and `herdr workspace create` use the same compatible workspace creation path.
+
+`workspace discover` reads the configured `[workspace].repos_root` (default `~/repos`) and returns Trellis repo workspace candidates with their registered Git worktree environments. Missing roots are reported in the response diagnostics instead of failing the command.
 
 ## Worktrees
 

@@ -38,15 +38,17 @@ Implemented work:
 
 ## Phase 2: Workspace discovery
 
+Status: Complete for read-only API/CLI discovery.
+
 Goal: make `~/repos` repo workspace discovery a first-class concept.
 
-Likely work:
+Implemented work:
 
 - repos root setting, defaulting to `~/repos`
-- bare repo workspace detection
+- bare repo workspace detection for `<repo>/.git`
 - Git worktree discovery through `git worktree list --porcelain`
-- workspace launcher surface
-- repo/worktree identity model
+- typed repo/worktree summary through `workspace.discover` and `herdr workspace discover`
+- no pane/session migration yet
 
 ## Phase 3: Worktree environments
 

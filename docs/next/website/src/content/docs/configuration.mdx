@@ -91,6 +91,17 @@ new_cwd = "follow"
 
 `new_cwd = "follow"` keeps the default behavior and inherits the source pane or workspace. When there is no source workspace, Herdr starts in `$HOME`. Use `"home"` to always start in `$HOME`, `"current"` to use Herdr's process directory, or a fixed path such as `"~/Projects"`. Explicit `--cwd` values from the CLI or socket API still take precedence.
 
+## Workspace discovery
+
+Set the repos root Trellis uses for read-only repo workspace discovery:
+
+```toml
+[workspace]
+repos_root = "~/repos"
+```
+
+`repos_root` defaults to `~/repos`. `herdr workspace discover` scans direct children of this directory, keeps only directories whose `.git` directory is a bare Git repository, and reads registered worktrees from `git worktree list --porcelain`. Missing roots are non-fatal and appear as discovery diagnostics.
+
 ## Worktrees
 
 Set the root directory Herdr uses for Git worktree checkouts created from the sidebar:

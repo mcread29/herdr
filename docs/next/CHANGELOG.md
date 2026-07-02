@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Added `workspace.discover` and `herdr workspace discover` for read-only Trellis repo workspace discovery under the configured `[workspace].repos_root` (default `~/repos`).
+- Added `[workspace].repos_root` to configure Trellis repo workspace discovery.
 - Added Trellis workspace-first CLI aliases: `herdr open`, `herdr shell`, `herdr workspace open`, and `herdr worktree switch`, while keeping the existing Herdr command paths compatible.
 - Added `ui.sidebar_collapsed_mode = "hidden"` to make a collapsed sidebar use zero width while keeping the existing compact rail as the default. (#842)
 - Added `herdr completion <shell>` / `herdr completions <shell>` to generate shell completion scripts for bash, elvish, fish, PowerShell, and zsh. (#435)
