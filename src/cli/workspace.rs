@@ -12,6 +12,7 @@ pub(super) fn run_workspace_command(args: &[String]) -> std::io::Result<i32> {
 
     match subcommand {
         "list" => workspace_list(&args[1..]),
+        "discover" => workspace_discover(&args[1..]),
         "create" | "open" => workspace_create(&args[1..]),
         "get" => workspace_get(&args[1..]),
         "focus" => workspace_focus(&args[1..]),
@@ -60,6 +61,24 @@ pub(super) fn run_open_command(args: &[String]) -> std::io::Result<i32> {
         return Ok(0);
     }
     workspace_create(args)
+}
+
+fn workspace_discover(args: &[String]) -> std::io::Result<i32> {
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--json" => index += 1,
+            other => {
+                eprintln!("unknown option: {other}");
+                return Ok(2);
+            }
+        }
+    }
+
+    super::print_response(&super::send_request(&Request {
+        id: "cli:workspace:discover".into(),
+        method: Method::WorkspaceDiscover(EmptyParams::default()),
+    })?)
 }
 
 fn workspace_create(args: &[String]) -> std::io::Result<i32> {
@@ -200,6 +219,7 @@ fn workspace_close(args: &[String]) -> std::io::Result<i32> {
 fn print_workspace_help() {
     eprintln!("herdr workspace commands:");
     eprintln!("  herdr workspace list");
+    eprintln!("  herdr workspace discover [--json]");
     eprintln!("  herdr workspace open [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]");
     eprintln!("  herdr workspace create [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]  (alias)");
     eprintln!("  herdr workspace get <workspace_id>");

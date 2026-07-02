@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use super::common::AgentStatus;
 
+pub use crate::workspace::WorkspaceDiscoverySummary;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct WorkspaceCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]

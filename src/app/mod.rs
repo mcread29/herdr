@@ -461,6 +461,7 @@ impl App {
             (18, 36)
         });
 
+        let repos_root = crate::worktree::expand_tilde_absolute_path(&config.workspace.repos_root);
         let worktree_directory =
             crate::worktree::expand_tilde_absolute_path(&config.worktrees.directory);
 
@@ -524,6 +525,7 @@ impl App {
             worktree_create: None,
             worktree_open: None,
             worktree_remove: None,
+            repos_root,
             worktree_directory,
             collapsed_space_keys,
             request_complete_onboarding: false,
@@ -1440,6 +1442,11 @@ impl App {
             self.state.default_shell = config.terminal.default_shell.clone();
             self.state.shell_mode = config.terminal.shell_mode;
             self.state.new_terminal_cwd = config.terminal.new_cwd.clone();
+        }
+
+        if !invalid_section("workspace") {
+            self.state.repos_root =
+                crate::worktree::expand_tilde_absolute_path(&config.workspace.repos_root);
         }
 
         if !invalid_section("worktrees") {

@@ -3719,6 +3719,22 @@
         {
           "properties": {
             "method": {
+              "const": "workspace.discover",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/schemas/request/$defs/EmptyParams"
+            }
+          },
+          "required": [
+            "method",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "method": {
               "const": "workspace.get",
               "type": "string"
             },
@@ -7261,6 +7277,36 @@
           ],
           "type": "string"
         },
+        "RepoWorkspace": {
+          "properties": {
+            "bare_git_dir": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "worktrees": {
+              "items": {
+                "$ref": "#/schemas/success_response/$defs/WorktreeEnvironment"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "path",
+            "bare_git_dir",
+            "worktrees"
+          ],
+          "type": "object"
+        },
         "ResponseResult": {
           "oneOf": [
             {
@@ -7368,6 +7414,22 @@
               "required": [
                 "type",
                 "workspaces"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "discovery": {
+                  "$ref": "#/schemas/success_response/$defs/WorkspaceDiscoverySummary"
+                },
+                "type": {
+                  "const": "workspace_discovery",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "discovery"
               ],
               "type": "object"
             },
@@ -8421,6 +8483,35 @@
           ],
           "type": "object"
         },
+        "WorkspaceDiscoverySummary": {
+          "properties": {
+            "diagnostics": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "repos_root": {
+              "type": "string"
+            },
+            "repos_root_exists": {
+              "type": "boolean"
+            },
+            "repositories": {
+              "items": {
+                "$ref": "#/schemas/success_response/$defs/RepoWorkspace"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "repos_root",
+            "repos_root_exists",
+            "diagnostics",
+            "repositories"
+          ],
+          "type": "object"
+        },
         "WorkspaceInfo": {
           "properties": {
             "active_tab_id": {
@@ -8500,6 +8591,67 @@
             "repo_root",
             "checkout_path",
             "is_linked_worktree"
+          ],
+          "type": "object"
+        },
+        "WorktreeEnvironment": {
+          "properties": {
+            "bare": {
+              "type": "boolean"
+            },
+            "branch": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "detached": {
+              "type": "boolean"
+            },
+            "head": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "lock_reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string"
+            },
+            "prunable": {
+              "type": "boolean"
+            },
+            "prune_reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "relative_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "path",
+            "detached",
+            "bare",
+            "locked",
+            "prunable"
           ],
           "type": "object"
         },

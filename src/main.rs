@@ -231,6 +231,10 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # workspaces = "" # e.g. "ctrl+shift" makes ctrl+shift+1..9 switch workspaces directly
 # agents = ""     # e.g. "alt" makes alt+1..9 focus agent rows directly
 
+# Trellis repo workspace discovery root.
+# [workspace]
+# repos_root = "~/repos"
+
 # [worktrees]
 # directory = "~/.herdr/worktrees"
 

@@ -18,6 +18,15 @@ impl App {
         )
     }
 
+    pub(super) fn handle_workspace_discover(&mut self, id: String) -> String {
+        encode_success(
+            id,
+            ResponseResult::WorkspaceDiscovery {
+                discovery: crate::workspace::discover_repo_workspaces(&self.state.repos_root),
+            },
+        )
+    }
+
     pub(super) fn handle_workspace_get(&mut self, id: String, target: WorkspaceTarget) -> String {
         let Some(index) = self.parse_workspace_id(&target.workspace_id) else {
             return workspace_not_found(id, &target.workspace_id);
@@ -293,6 +302,30 @@ mod tests {
         );
         shutdown_test_runtimes(&mut app);
         let _ = std::fs::remove_dir_all(&focused_cwd);
+    }
+
+    #[test]
+    fn api_workspace_discover_reports_configured_repos_root_without_runtime_migration() {
+        let (_api_tx, api_rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(
+            &Config::default(),
+            true,
+            None,
+            api_rx,
+            crate::api::EventHub::default(),
+        );
+        app.state.repos_root =
+            std::env::temp_dir().join(format!("herdr-missing-repos-root-{}", std::process::id()));
+
+        let response = app.handle_workspace_discover("req".into());
+
+        let success: SuccessResponse = serde_json::from_str(&response).unwrap();
+        let ResponseResult::WorkspaceDiscovery { discovery } = success.result else {
+            panic!("expected workspace discovery result");
+        };
+        assert!(!discovery.repos_root_exists);
+        assert!(discovery.repositories.is_empty());
+        assert!(discovery.diagnostics[0].contains("does not exist"));
     }
 
     fn app_with_linked_worktree() -> App {

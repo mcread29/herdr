@@ -144,6 +144,11 @@ fn workspace_command() -> Command {
         .about("Manage Trellis workspace shells over the socket API")
         .subcommand(Command::new("list").about("List workspace shells"))
         .subcommand(
+            Command::new("discover")
+                .about("Discover Trellis repo workspaces under the configured repos root")
+                .arg(json_flag()),
+        )
+        .subcommand(
             Command::new("create")
                 .visible_alias("open")
                 .about("Open a workspace shell")

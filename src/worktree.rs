@@ -13,9 +13,13 @@ pub(crate) struct WorktreeCommand {
 pub(crate) struct ExistingWorktree {
     pub path: PathBuf,
     pub branch: Option<String>,
+    pub head: Option<String>,
     pub is_bare: bool,
     pub is_detached: bool,
+    pub is_locked: bool,
+    pub lock_reason: Option<String>,
     pub is_prunable: bool,
+    pub prune_reason: Option<String>,
 }
 
 pub(crate) fn generated_branch_slug(seed: u64) -> String {
@@ -405,27 +409,40 @@ pub(crate) fn parse_worktree_list_porcelain(output: &str) -> Vec<ExistingWorktre
     let mut entries = Vec::new();
     let mut path: Option<PathBuf> = None;
     let mut branch = None;
+    let mut head = None;
     let mut is_bare = false;
     let mut is_detached = false;
+    let mut is_locked = false;
+    let mut lock_reason = None;
     let mut is_prunable = false;
+    let mut prune_reason = None;
 
     let finish = |entries: &mut Vec<ExistingWorktree>,
                   path: &mut Option<PathBuf>,
                   branch: &mut Option<String>,
+                  head: &mut Option<String>,
                   is_bare: &mut bool,
                   is_detached: &mut bool,
-                  is_prunable: &mut bool| {
+                  is_locked: &mut bool,
+                  lock_reason: &mut Option<String>,
+                  is_prunable: &mut bool,
+                  prune_reason: &mut Option<String>| {
         if let Some(path) = path.take() {
             entries.push(ExistingWorktree {
                 path,
                 branch: branch.take(),
+                head: head.take(),
                 is_bare: *is_bare,
                 is_detached: *is_detached,
+                is_locked: *is_locked,
+                lock_reason: lock_reason.take(),
                 is_prunable: *is_prunable,
+                prune_reason: prune_reason.take(),
             });
         }
         *is_bare = false;
         *is_detached = false;
+        *is_locked = false;
         *is_prunable = false;
     };
 
@@ -435,14 +452,20 @@ pub(crate) fn parse_worktree_list_porcelain(output: &str) -> Vec<ExistingWorktre
                 &mut entries,
                 &mut path,
                 &mut branch,
+                &mut head,
                 &mut is_bare,
                 &mut is_detached,
+                &mut is_locked,
+                &mut lock_reason,
                 &mut is_prunable,
+                &mut prune_reason,
             );
             continue;
         }
         if let Some(value) = line.strip_prefix("worktree ") {
             path = Some(PathBuf::from(value));
+        } else if let Some(value) = line.strip_prefix("HEAD ") {
+            head = Some(value.to_string());
         } else if let Some(value) = line.strip_prefix("branch ") {
             branch = Some(
                 value
@@ -454,8 +477,18 @@ pub(crate) fn parse_worktree_list_porcelain(output: &str) -> Vec<ExistingWorktre
             is_detached = true;
         } else if line == "bare" {
             is_bare = true;
-        } else if line.starts_with("prunable") {
+        } else if let Some(value) = line.strip_prefix("locked") {
+            is_locked = true;
+            let value = value.trim();
+            if !value.is_empty() {
+                lock_reason = Some(value.to_string());
+            }
+        } else if let Some(value) = line.strip_prefix("prunable") {
             is_prunable = true;
+            let value = value.trim();
+            if !value.is_empty() {
+                prune_reason = Some(value.to_string());
+            }
         }
     }
 
@@ -463,9 +496,13 @@ pub(crate) fn parse_worktree_list_porcelain(output: &str) -> Vec<ExistingWorktre
         &mut entries,
         &mut path,
         &mut branch,
+        &mut head,
         &mut is_bare,
         &mut is_detached,
+        &mut is_locked,
+        &mut lock_reason,
         &mut is_prunable,
+        &mut prune_reason,
     );
     entries
 }
@@ -557,6 +594,7 @@ branch refs/heads/worktree/issue
 worktree /repo/detached
 HEAD fed
 detached
+locked needs review
 prunable stale
 
 ";
@@ -567,23 +605,35 @@ prunable stale
                 ExistingWorktree {
                     path: PathBuf::from("/repo/main"),
                     branch: Some("main".into()),
+                    head: Some("abc".into()),
                     is_bare: false,
                     is_detached: false,
+                    is_locked: false,
+                    lock_reason: None,
                     is_prunable: false,
+                    prune_reason: None,
                 },
                 ExistingWorktree {
                     path: PathBuf::from("/repo/issue"),
                     branch: Some("worktree/issue".into()),
+                    head: Some("def".into()),
                     is_bare: false,
                     is_detached: false,
+                    is_locked: false,
+                    lock_reason: None,
                     is_prunable: false,
+                    prune_reason: None,
                 },
                 ExistingWorktree {
                     path: PathBuf::from("/repo/detached"),
                     branch: None,
+                    head: Some("fed".into()),
                     is_bare: false,
                     is_detached: true,
+                    is_locked: true,
+                    lock_reason: Some("needs review".into()),
                     is_prunable: true,
+                    prune_reason: Some("stale".into()),
                 },
             ]
         );

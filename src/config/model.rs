@@ -285,6 +285,7 @@ pub struct Config {
     pub update: UpdateConfig,
     pub keys: KeysConfig,
     pub ui: UiConfig,
+    pub workspace: WorkspaceConfig,
     pub worktrees: WorktreesConfig,
     pub advanced: AdvancedConfig,
     pub experimental: ExperimentalConfig,
@@ -765,6 +766,13 @@ pub struct WorktreesConfig {
 
 #[derive(Debug, Deserialize)]
 #[serde(default)]
+pub struct WorkspaceConfig {
+    /// Root directory under which Trellis discovers repo workspaces. Default: ~/repos.
+    pub repos_root: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(default)]
 pub struct UiConfig {
     pub sidebar_width: u16,
     /// Minimum sidebar width (columns) when expanded. Default: 18.
@@ -965,6 +973,14 @@ impl Default for WorktreesConfig {
     fn default() -> Self {
         Self {
             directory: "~/.herdr/worktrees".into(),
+        }
+    }
+}
+
+impl Default for WorkspaceConfig {
+    fn default() -> Self {
+        Self {
+            repos_root: "~/repos".into(),
         }
     }
 }
@@ -1225,6 +1241,19 @@ directory = "~/Projects/herdr-worktrees"
 "#;
         let config: Config = toml::from_str(toml).unwrap();
         assert_eq!(config.worktrees.directory, "~/Projects/herdr-worktrees");
+    }
+
+    #[test]
+    fn workspace_repos_root_defaults_and_parses() {
+        let default_config = Config::default();
+        assert_eq!(default_config.workspace.repos_root, "~/repos");
+
+        let toml = r#"
+[workspace]
+repos_root = "~/src"
+"#;
+        let config: Config = toml::from_str(toml).unwrap();
+        assert_eq!(config.workspace.repos_root, "~/src");
     }
 
     #[test]
