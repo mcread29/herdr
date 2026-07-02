@@ -453,9 +453,11 @@ impl App {
         emit_update: bool,
     ) {
         let runtime_identity = crate::workspace::runtime_identity_for_membership(&membership);
-        let changed = if let Some(workspace) = self.state.workspaces.get_mut(ws_idx) {
-            let changed = workspace.worktree_space.as_ref() != Some(&membership)
-                || workspace.runtime_identity.as_ref() != Some(&runtime_identity);
+        let (changed, emit_workspace_update) = if let Some(workspace) =
+            self.state.workspaces.get_mut(ws_idx)
+        {
+            let membership_changed = workspace.worktree_space.as_ref() != Some(&membership);
+            let identity_changed = workspace.runtime_identity.as_ref() != Some(&runtime_identity);
             workspace.worktree_space = Some(membership);
             workspace.runtime_identity = Some(runtime_identity.clone());
             let terminal_ids = workspace
@@ -469,13 +471,13 @@ impl App {
                     terminal.runtime_identity = Some(runtime_identity.clone());
                 }
             }
-            changed
+            (membership_changed || identity_changed, membership_changed)
         } else {
-            false
+            (false, false)
         };
         if changed {
             self.state.mark_session_dirty();
-            if emit_update {
+            if emit_update && emit_workspace_update {
                 self.emit_workspace_updated(ws_idx);
             }
         }
