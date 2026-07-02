@@ -13,7 +13,7 @@
 - Added `ui.hide_tab_bar_when_single_tab` to hide the tab row when a workspace has one tab. (#448)
 
 ### Changed
-- Updated root CLI help and completion descriptions to introduce Trellis workspace/worktree language on the Herdr-compatible runtime.
+- Updated root CLI help, completion descriptions, and first-run onboarding to introduce Trellis workspace/worktree language on the Herdr-compatible runtime.
 - Bumped the client/server protocol version to 15 for socket API placement mutation event and response compatibility.
 
 ### Fixed

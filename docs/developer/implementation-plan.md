@@ -74,7 +74,7 @@ Acceptance criteria:
 
 Implemented:
 
-- Root CLI help and completion metadata now describe Trellis as a workspace-first terminal IDE on the Herdr-compatible runtime.
+- Root CLI help, completion metadata, and first-run onboarding copy now describe Trellis as a workspace-first terminal IDE on the Herdr-compatible runtime.
 - The supported binary, release names, config paths, state paths, sockets, and existing command names remain Herdr-compatible per ADR 0002.
 
 ### Milestone 1.2: command naming transition
