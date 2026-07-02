@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Added Trellis workspace-first CLI aliases: `herdr open`, `herdr shell`, `herdr workspace open`, and `herdr worktree switch`, while keeping the existing Herdr command paths compatible.
 - Added `ui.sidebar_collapsed_mode = "hidden"` to make a collapsed sidebar use zero width while keeping the existing compact rail as the default. (#842)
 - Added `herdr completion <shell>` / `herdr completions <shell>` to generate shell completion scripts for bash, elvish, fish, PowerShell, and zsh. (#435)
 - Added `session.snapshot` to bootstrap client runtime state in one socket API response before subscribing to events.
@@ -12,6 +13,7 @@
 - Added `ui.hide_tab_bar_when_single_tab` to hide the tab row when a workspace has one tab. (#448)
 
 ### Changed
+- Updated root CLI help and completion descriptions to introduce Trellis workspace/worktree language on the Herdr-compatible runtime.
 - Bumped the client/server protocol version to 15 for socket API placement mutation event and response compatibility.
 
 ### Fixed

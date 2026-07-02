@@ -12,7 +12,7 @@ pub(super) fn run_workspace_command(args: &[String]) -> std::io::Result<i32> {
 
     match subcommand {
         "list" => workspace_list(&args[1..]),
-        "create" => workspace_create(&args[1..]),
+        "create" | "open" => workspace_create(&args[1..]),
         "get" => workspace_get(&args[1..]),
         "focus" => workspace_focus(&args[1..]),
         "rename" => workspace_rename(&args[1..]),
@@ -38,6 +38,28 @@ fn workspace_list(args: &[String]) -> std::io::Result<i32> {
         id: "cli:workspace:list".into(),
         method: Method::WorkspaceList(EmptyParams::default()),
     })?)
+}
+
+pub(super) fn run_shell_command(args: &[String]) -> std::io::Result<i32> {
+    if matches!(
+        args.first().map(|arg| arg.as_str()),
+        Some("help" | "--help" | "-h")
+    ) {
+        print_shell_help();
+        return Ok(0);
+    }
+    workspace_create(args)
+}
+
+pub(super) fn run_open_command(args: &[String]) -> std::io::Result<i32> {
+    if matches!(
+        args.first().map(|arg| arg.as_str()),
+        Some("help" | "--help" | "-h")
+    ) {
+        print_open_help();
+        return Ok(0);
+    }
+    workspace_create(args)
 }
 
 fn workspace_create(args: &[String]) -> std::io::Result<i32> {
@@ -178,9 +200,24 @@ fn workspace_close(args: &[String]) -> std::io::Result<i32> {
 fn print_workspace_help() {
     eprintln!("herdr workspace commands:");
     eprintln!("  herdr workspace list");
-    eprintln!("  herdr workspace create [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]");
+    eprintln!("  herdr workspace open [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]");
+    eprintln!("  herdr workspace create [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]  (alias)");
     eprintln!("  herdr workspace get <workspace_id>");
     eprintln!("  herdr workspace focus <workspace_id>");
     eprintln!("  herdr workspace rename <workspace_id> <label>");
     eprintln!("  herdr workspace close <workspace_id>");
+}
+
+fn print_open_help() {
+    eprintln!(
+        "usage: herdr open [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]"
+    );
+    eprintln!("open a Trellis workspace shell while preserving Herdr command compatibility");
+}
+
+fn print_shell_help() {
+    eprintln!(
+        "usage: herdr shell [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]"
+    );
+    eprintln!("launch a shell workspace for a repo or worktree environment");
 }

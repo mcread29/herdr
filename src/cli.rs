@@ -62,6 +62,8 @@ pub fn maybe_run(args: &[String]) -> std::io::Result<CommandOutcome> {
         "completion" | "completions" => completion::run_completion_command(&args[2..])?,
         "config" => run_config_command(&args[2..])?,
         "channel" => run_channel_command(&args[2..])?,
+        "open" => workspace::run_open_command(&args[2..])?,
+        "shell" => workspace::run_shell_command(&args[2..])?,
         "workspace" => workspace::run_workspace_command(&args[2..])?,
         "worktree" => worktree::run_worktree_command(&args[2..])?,
         "tab" => tab::run_tab_command(&args[2..])?,
@@ -1170,5 +1172,36 @@ mod tests {
             super::parse_env_assignment("HERDR_ROLE").unwrap_err(),
             "env must use KEY=VALUE"
         );
+    }
+
+    #[test]
+    fn trellis_workspace_aliases_are_handled_before_tui_launch() {
+        let args = vec![
+            "herdr".into(),
+            "workspace".into(),
+            "open".into(),
+            "--bad".into(),
+        ];
+        assert!(matches!(
+            super::maybe_run(&args).unwrap(),
+            super::CommandOutcome::Handled(2)
+        ));
+
+        let args = vec!["herdr".into(), "worktree".into(), "switch".into()];
+        assert!(matches!(
+            super::maybe_run(&args).unwrap(),
+            super::CommandOutcome::Handled(2)
+        ));
+    }
+
+    #[test]
+    fn trellis_top_level_shell_aliases_are_handled_before_tui_launch() {
+        for command in ["open", "shell"] {
+            let args = vec!["herdr".into(), command.into(), "--bad".into()];
+            assert!(matches!(
+                super::maybe_run(&args).unwrap(),
+                super::CommandOutcome::Handled(2)
+            ));
+        }
     }
 }

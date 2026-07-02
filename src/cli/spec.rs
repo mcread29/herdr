@@ -2,7 +2,7 @@ use clap::{Arg, ArgAction, Command, ValueHint};
 
 pub(super) fn command() -> Command {
     let command = Command::new("herdr")
-        .about("terminal workspace manager for AI coding agents")
+        .about("Trellis workspace-first terminal IDE on the Herdr-compatible runtime")
         .disable_help_flag(true)
         .disable_version_flag(true)
         .arg(help_flag())
@@ -30,6 +30,8 @@ pub(super) fn command() -> Command {
         .subcommand(channel_command())
         .subcommand(server_command())
         .subcommand(api_command())
+        .subcommand(open_command())
+        .subcommand(shell_command())
         .subcommand(workspace_command())
         .subcommand(worktree_command())
         .subcommand(tab_command())
@@ -139,11 +141,12 @@ fn api_command() -> Command {
 
 fn workspace_command() -> Command {
     Command::new("workspace")
-        .about("Manage workspaces over the socket API")
-        .subcommand(Command::new("list").about("List workspaces"))
+        .about("Manage Trellis workspace shells over the socket API")
+        .subcommand(Command::new("list").about("List workspace shells"))
         .subcommand(
             Command::new("create")
-                .about("Create a workspace")
+                .visible_alias("open")
+                .about("Open a workspace shell")
                 .arg(path_option("cwd", "PATH"))
                 .arg(option("label", "TEXT"))
                 .arg(env_option())
@@ -161,9 +164,29 @@ fn workspace_command() -> Command {
         .subcommand(id_command("close", "workspace_id", "Close a workspace"))
 }
 
+fn open_command() -> Command {
+    Command::new("open")
+        .about("Open a Trellis workspace shell")
+        .arg(path_option("cwd", "PATH"))
+        .arg(option("label", "TEXT"))
+        .arg(env_option())
+        .arg(flag("focus"))
+        .arg(flag("no-focus"))
+}
+
+fn shell_command() -> Command {
+    Command::new("shell")
+        .about("Launch a shell in a Trellis workspace environment")
+        .arg(path_option("cwd", "PATH"))
+        .arg(option("label", "TEXT"))
+        .arg(env_option())
+        .arg(flag("focus"))
+        .arg(flag("no-focus"))
+}
+
 fn worktree_command() -> Command {
     Command::new("worktree")
-        .about("Manage Git worktree-backed workspaces")
+        .about("Manage Trellis Git worktree environments")
         .subcommand(
             Command::new("list")
                 .about("List worktree workspaces")
@@ -186,7 +209,8 @@ fn worktree_command() -> Command {
         )
         .subcommand(
             Command::new("open")
-                .about("Open an existing Git worktree")
+                .visible_alias("switch")
+                .about("Switch to an existing Git worktree environment")
                 .arg(option("workspace", "ID"))
                 .arg(path_option("cwd", "PATH"))
                 .arg(path_option("path", "PATH"))
@@ -879,6 +903,27 @@ mod tests {
     fn spec_describes_all_completion_commands() {
         let cmd = super::command();
         assert_command_descriptions(&cmd, &mut Vec::new());
+    }
+
+    #[test]
+    fn spec_includes_trellis_command_aliases() {
+        let cmd = super::command();
+        assert!(cmd
+            .get_subcommands()
+            .any(|subcommand| subcommand.get_name() == "open"));
+        assert!(cmd
+            .get_subcommands()
+            .any(|subcommand| subcommand.get_name() == "shell"));
+
+        let workspace_create = command_path(&cmd, &["workspace", "create"]);
+        assert!(workspace_create
+            .get_all_aliases()
+            .any(|alias| alias == "open"));
+
+        let worktree_open = command_path(&cmd, &["worktree", "open"]);
+        assert!(worktree_open
+            .get_all_aliases()
+            .any(|alias| alias == "switch"));
     }
 
     #[test]

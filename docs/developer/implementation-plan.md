@@ -1,6 +1,6 @@
 # Trellis implementation plan
 
-Status: Phase 0 complete; later phases draft
+Status: Phase 1 complete; Phase 2+ draft
 
 This plan turns the Trellis product roadmap into actionable development phases. Each phase should land in small, reviewable changes while preserving Herdr's current terminal runtime until an explicit migration step replaces it.
 
@@ -54,6 +54,8 @@ Acceptance criteria:
 
 ## Phase 1: rename and product shell
 
+Status: Complete for the compatibility-preserving product shell.
+
 Goal: introduce Trellis product language without changing deep runtime behavior more than necessary.
 
 ### Milestone 1.1: public naming shell
@@ -70,6 +72,11 @@ Acceptance criteria:
 - New Trellis-facing copy consistently describes repo workspaces and worktree environments.
 - No runtime session behavior changes are included in this milestone.
 
+Implemented:
+
+- Root CLI help and completion metadata now describe Trellis as a workspace-first terminal IDE on the Herdr-compatible runtime.
+- The supported binary, release names, config paths, state paths, sockets, and existing command names remain Herdr-compatible per ADR 0002.
+
 ### Milestone 1.2: command naming transition
 
 Deliverables:
@@ -84,6 +91,13 @@ Acceptance criteria:
 - Existing scripts using old command names continue to work when aliases are promised.
 - Command tests cover alias behavior.
 
+Implemented:
+
+- Added `herdr open` and `herdr shell` as workspace-shell aliases for the existing workspace creation path.
+- Added `herdr workspace open` as an alias of `herdr workspace create`.
+- Added `herdr worktree switch` as an alias of `herdr worktree open`.
+- Added CLI dispatch and completion-spec tests for the Trellis aliases.
+
 ### Milestone 1.3: documentation sync
 
 Deliverables:
@@ -96,6 +110,12 @@ Acceptance criteria:
 
 - Stable public docs are not updated for unreleased behavior.
 - Planning docs clearly distinguish implemented behavior from intended behavior.
+
+Implemented:
+
+- Updated unreleased CLI docs under `docs/next/` for Trellis aliases and terminology.
+- Added unreleased changelog entries for the user-visible naming shell.
+- Kept stable website docs, root README, release assets, package names, and repository names unchanged.
 
 ## Phase 2: repo and worktree discovery
 

@@ -43,7 +43,7 @@ These existing tests are the baseline for broad Trellis refactors:
 
 | Gap | Close in phase |
 |---|---|
-| Trellis command aliases are not yet covered because aliases do not exist. | Phase 1.2: add CLI/help/completion tests for every promised alias. |
+| Trellis command aliases need ongoing coverage as the alias set grows. | Phase 1.2 completed initial dispatch and completion-spec tests for `open`, `shell`, `workspace open`, and `worktree switch`; future aliases should add matching tests. |
 | Repo workspace discovery is only partially represented by current Git status/discovery helpers. | Phase 2.2 and 2.3: add fixture-based discovery and porcelain parser tests. |
 | Optional repo/worktree identity is not yet present in persisted sessions. | Phase 3.1: add old-snapshot restore tests plus adversarial identity invariant tests. |
 | Per-worktree layout persistence does not exist. | Phase 3.3: add multi-worktree restore tests with same branch names in different repos. |

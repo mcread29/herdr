@@ -484,7 +484,7 @@ fn main() -> io::Result<()> {
     }
 
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        println!("herdr — terminal workspace manager for AI coding agents");
+        println!("herdr — Trellis workspace-first terminal IDE on the Herdr-compatible runtime");
         println!();
         println!("Usage: herdr [options]");
         println!("       herdr --session <name> [options]");
@@ -496,6 +496,8 @@ fn main() -> io::Result<()> {
         println!("       herdr server stop");
         println!("       herdr server reload-config");
         println!("       herdr api <subcommand> ...");
+        println!("       herdr open [--cwd PATH]");
+        println!("       herdr shell [--cwd PATH]");
         println!("       herdr completion <shell>");
         println!("       herdr config <subcommand> ...");
         println!("       herdr channel <subcommand> ...");
@@ -542,13 +544,18 @@ fn main() -> io::Result<()> {
                 "herdr api <subcommand>",
                 "Inspect the bundled socket API schema",
             ),
+            ("herdr open [--cwd PATH]", "Open a Trellis workspace shell"),
+            (
+                "herdr shell [--cwd PATH]",
+                "Launch a shell in a workspace environment",
+            ),
             (
                 "herdr workspace <subcommand>",
-                "Workspace helpers over the socket API",
+                "Workspace shell helpers over the socket API",
             ),
             (
                 "herdr worktree <subcommand>",
-                "Git worktree helpers over the socket API",
+                "Git worktree environment helpers over the socket API",
             ),
             ("herdr tab <subcommand>", "Tab helpers over the socket API"),
             (

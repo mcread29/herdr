@@ -25,15 +25,16 @@ Deliverables:
 
 ## Phase 1: Rename and product shell
 
+Status: Complete for the compatibility-preserving shell.
+
 Goal: rename public product surfaces from Herdr to Trellis without changing deep behavior more than necessary.
 
-Likely work:
+Implemented work:
 
-- binary/package naming decision
-- README and docs rename
-- user-facing strings audit
-- config/state compatibility policy
-- release/channel naming policy
+- ADR 0002 keeps binary/package/config/state/socket/release names Herdr-compatible for initial Trellis phases.
+- Root CLI help and completions introduce Trellis workspace/worktree language.
+- Trellis-facing aliases exist for opening workspace shells and switching worktree environments: `herdr open`, `herdr shell`, `herdr workspace open`, and `herdr worktree switch`.
+- Unreleased docs and changelog describe the new names while stable public docs remain unchanged.
 
 ## Phase 2: Workspace discovery
 

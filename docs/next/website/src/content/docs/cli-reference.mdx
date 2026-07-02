@@ -1,9 +1,9 @@
 ---
 title: CLI reference
-description: Herdr commands for sessions, workspaces, tabs, panes, notifications, agents, waits, integrations, and status.
+description: Herdr commands for sessions, workspace shells, worktree environments, tabs, panes, notifications, agents, waits, integrations, and status.
 ---
 
-Herdr’s CLI talks to the running server over the same local socket API used by integrations and agents.
+Herdr’s CLI talks to the running server over the same local socket API used by integrations and agents. New workspace-first help uses Trellis language, while the supported binary and existing Herdr command paths remain compatible.
 
 Most commands print JSON responses. Use them from scripts when you want deterministic automation.
 
@@ -20,6 +20,8 @@ herdr --default-config        # print default config
 herdr update                  # download and install from the configured channel
 herdr update --handoff        # opt into live handoff for supported running servers
 herdr completion zsh          # generate a zsh completion script
+herdr open --cwd ~/project    # open a Trellis workspace shell
+herdr shell --cwd ~/project   # launch a shell workspace environment
 herdr channel show            # print stable or preview
 herdr channel set preview     # opt into preview builds
 herdr channel set stable      # return Linux/macOS direct installs to stable
@@ -116,6 +118,7 @@ Use `default` as the session name when you need to stop the default session expl
 
 ```bash
 herdr workspace list
+herdr workspace open [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]
 herdr workspace create [--cwd PATH] [--label TEXT] [--env KEY=VALUE] [--focus] [--no-focus]
 herdr workspace get <workspace_id>
 herdr workspace focus <workspace_id>
@@ -123,22 +126,25 @@ herdr workspace rename <workspace_id> <label>
 herdr workspace close <workspace_id>
 ```
 
-Create a workspace without stealing focus:
+Open a workspace shell without stealing focus:
 
 ```bash
-herdr workspace create --cwd ~/project --label api --no-focus
+herdr open --cwd ~/project --label api --no-focus
 ```
+
+`herdr open`, `herdr shell`, `herdr workspace open`, and `herdr workspace create` use the same compatible workspace creation path.
 
 ## Worktrees
 
 ```bash
 herdr worktree list [--workspace ID | --cwd PATH] [--json]
 herdr worktree create [--workspace ID | --cwd PATH] [--branch NAME] [--base REF] [--path PATH] [--label TEXT] [--focus] [--no-focus] [--json]
+herdr worktree switch [--workspace ID | --cwd PATH] (--path PATH | --branch NAME) [--label TEXT] [--focus] [--no-focus] [--json]
 herdr worktree open [--workspace ID | --cwd PATH] (--path PATH | --branch NAME) [--label TEXT] [--focus] [--no-focus] [--json]
 herdr worktree remove --workspace ID [--force] [--json]
 ```
 
-Worktrees are normal Herdr workspaces with Git checkout provenance. `worktree create` creates a Git worktree checkout, opens it as a workspace, and groups it with the parent repo workspace. If `--branch` names an existing local branch, Herdr checks it out; otherwise it creates the branch from `--base` or `HEAD`. Without `--path`, Herdr creates the checkout under `<worktrees.directory>/<repo>/<branch-slug>`.
+Worktrees are normal Herdr workspaces with Git checkout provenance. In Trellis language, they are worktree environments. `worktree create` creates a Git worktree checkout, opens it as a workspace, and groups it with the parent repo workspace. `worktree switch` opens an existing checkout by path or branch; `worktree open` remains an alias for compatibility. If `--branch` names an existing local branch, Herdr checks it out; otherwise it creates the branch from `--base` or `HEAD`. Without `--path`, Herdr creates the checkout under `<worktrees.directory>/<repo>/<branch-slug>`.
 
 `workspace close` closes Herdr state only. `worktree remove` is the explicit checkout deletion path; it runs `git worktree remove`, never deletes the branch, and requires `--force` when Git refuses a dirty checkout.
 

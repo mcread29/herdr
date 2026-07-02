@@ -12,7 +12,7 @@ pub(super) fn run_worktree_command(args: &[String]) -> std::io::Result<i32> {
     match subcommand {
         "list" => worktree_list(&args[1..]),
         "create" => worktree_create(&args[1..]),
-        "open" => worktree_open(&args[1..]),
+        "open" | "switch" => worktree_open(&args[1..]),
         "remove" => worktree_remove(&args[1..]),
         "help" | "--help" | "-h" => {
             print_worktree_help();
@@ -302,7 +302,10 @@ fn print_worktree_help() {
         "  herdr worktree create [--workspace ID | --cwd PATH] [--branch NAME] [--base REF] [--path PATH] [--label TEXT] [--focus] [--no-focus] [--json]"
     );
     eprintln!(
-        "  herdr worktree open [--workspace ID | --cwd PATH] (--path PATH | --branch NAME) [--label TEXT] [--focus] [--no-focus] [--json]"
+        "  herdr worktree switch [--workspace ID | --cwd PATH] (--path PATH | --branch NAME) [--label TEXT] [--focus] [--no-focus] [--json]"
+    );
+    eprintln!(
+        "  herdr worktree open [--workspace ID | --cwd PATH] (--path PATH | --branch NAME) [--label TEXT] [--focus] [--no-focus] [--json]  (alias)"
     );
     eprintln!("  herdr worktree remove --workspace ID [--force] [--json]");
 }
