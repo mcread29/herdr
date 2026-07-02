@@ -25,7 +25,10 @@ use self::git::git_ahead_behind;
 #[cfg(test)]
 pub(crate) use self::identity::{RepoWorkspaceIdentity, WorktreeEnvironmentIdentity};
 pub use self::{
-    discovery::{discover_repo_workspaces, WorkspaceDiscoverySummary},
+    discovery::{
+        discover_repo_workspaces, WorkspaceDiscoverySummary, WorktreeRuntimeAgentStatus,
+        WorktreeRuntimeSummary,
+    },
     git::{
         derive_label_from_cwd, git_branch, git_space_metadata, git_status_cache_key,
         GitSpaceMetadata, GitStatusCacheEntry,

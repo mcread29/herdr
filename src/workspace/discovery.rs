@@ -41,6 +41,30 @@ pub struct WorktreeEnvironment {
     pub prunable: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prune_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime: Option<WorktreeRuntimeSummary>,
+}
+
+#[derive(
+    Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+pub struct WorktreeRuntimeSummary {
+    pub workspace_id: String,
+    pub pane_count: usize,
+    pub tab_count: usize,
+    pub agent_status: WorktreeRuntimeAgentStatus,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum WorktreeRuntimeAgentStatus {
+    Idle,
+    Working,
+    Blocked,
+    Done,
+    Unknown,
 }
 
 pub fn discover_repo_workspaces(repos_root: &Path) -> WorkspaceDiscoverySummary {
@@ -179,6 +203,7 @@ fn worktree_environment(
         lock_reason: entry.lock_reason,
         prunable: entry.is_prunable,
         prune_reason: entry.prune_reason,
+        runtime: None,
     }
 }
 

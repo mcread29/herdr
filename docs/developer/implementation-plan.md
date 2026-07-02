@@ -280,6 +280,8 @@ Implemented:
 
 ### Milestone 3.4: agent/task association
 
+Status: Complete for pane/agent runtime summaries.
+
 Deliverables:
 
 - Associate agent panes and task runners with a worktree environment.
@@ -291,6 +293,13 @@ Acceptance criteria:
 - Agent status follows the owning worktree environment.
 - Runtime status is not derived from user-visible scrollback.
 - Existing agent detection tests still pass.
+
+Implemented:
+
+- Pane terminal state carries optional runtime identity, so agent panes spawned in a worktree remain associated with that environment.
+- `workspace.discover` now annotates discovered worktree environments with an optional runtime summary for open matching workspaces: workspace id, pane count, tab count, and aggregate agent status.
+- Runtime summary aggregation reuses server terminal state and existing agent status rollups; discovery remains filesystem/Git based and does not inspect scrollback.
+- Added API discovery coverage for open worktree runtime summaries.
 
 ## Phase 4: terminal IDE workflow UI
 

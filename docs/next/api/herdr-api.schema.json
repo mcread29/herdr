@@ -8753,6 +8753,16 @@
                 "string",
                 "null"
               ]
+            },
+            "runtime": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/WorktreeRuntimeSummary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -8805,6 +8815,43 @@
             "is_prunable",
             "is_linked_worktree",
             "label"
+          ],
+          "type": "object"
+        },
+        "WorktreeRuntimeAgentStatus": {
+          "enum": [
+            "idle",
+            "working",
+            "blocked",
+            "done",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "WorktreeRuntimeSummary": {
+          "properties": {
+            "agent_status": {
+              "$ref": "#/schemas/success_response/$defs/WorktreeRuntimeAgentStatus"
+            },
+            "pane_count": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "tab_count": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "workspace_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "workspace_id",
+            "pane_count",
+            "tab_count",
+            "agent_status"
           ],
           "type": "object"
         },

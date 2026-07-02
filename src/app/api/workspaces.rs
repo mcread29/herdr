@@ -19,12 +19,38 @@ impl App {
     }
 
     pub(super) fn handle_workspace_discover(&mut self, id: String) -> String {
-        encode_success(
-            id,
-            ResponseResult::WorkspaceDiscovery {
-                discovery: crate::workspace::discover_repo_workspaces(&self.state.repos_root),
-            },
-        )
+        let mut discovery = crate::workspace::discover_repo_workspaces(&self.state.repos_root);
+        self.attach_runtime_to_workspace_discovery(&mut discovery);
+        encode_success(id, ResponseResult::WorkspaceDiscovery { discovery })
+    }
+
+    fn attach_runtime_to_workspace_discovery(
+        &self,
+        discovery: &mut crate::workspace::WorkspaceDiscoverySummary,
+    ) {
+        for ws_idx in 0..self.state.workspaces.len() {
+            let Some(identity) = self.runtime_identity_for_workspace(ws_idx) else {
+                continue;
+            };
+            let Some(worktree) = discovery
+                .repositories
+                .iter_mut()
+                .flat_map(|repo| repo.worktrees.iter_mut())
+                .find(|worktree| worktree.id == identity.worktree.id)
+            else {
+                continue;
+            };
+            let workspace = &self.state.workspaces[ws_idx];
+            let (agg_state, seen) = workspace.aggregate_state(&self.state.terminals);
+            worktree.runtime = Some(crate::workspace::WorktreeRuntimeSummary {
+                workspace_id: self.public_workspace_id(ws_idx),
+                pane_count: workspace.public_pane_numbers.len(),
+                tab_count: workspace.tabs.len(),
+                agent_status: runtime_agent_status(crate::app::api_helpers::pane_agent_status(
+                    agg_state, seen,
+                )),
+            });
+        }
     }
 
     pub(super) fn handle_workspace_get(&mut self, id: String, target: WorkspaceTarget) -> String {
@@ -209,6 +235,24 @@ impl App {
     }
 }
 
+fn runtime_agent_status(
+    status: crate::api::schema::AgentStatus,
+) -> crate::workspace::WorktreeRuntimeAgentStatus {
+    match status {
+        crate::api::schema::AgentStatus::Idle => crate::workspace::WorktreeRuntimeAgentStatus::Idle,
+        crate::api::schema::AgentStatus::Working => {
+            crate::workspace::WorktreeRuntimeAgentStatus::Working
+        }
+        crate::api::schema::AgentStatus::Blocked => {
+            crate::workspace::WorktreeRuntimeAgentStatus::Blocked
+        }
+        crate::api::schema::AgentStatus::Done => crate::workspace::WorktreeRuntimeAgentStatus::Done,
+        crate::api::schema::AgentStatus::Unknown => {
+            crate::workspace::WorktreeRuntimeAgentStatus::Unknown
+        }
+    }
+}
+
 fn workspace_not_found(id: String, workspace_id: &str) -> String {
     encode_error(
         id,
@@ -221,6 +265,57 @@ fn workspace_not_found(id: String, workspace_id: &str) -> String {
 mod tests {
     use super::*;
     use crate::{api::schema::SuccessResponse, config::Config, workspace::Workspace};
+
+    fn unique_temp_path(name: &str) -> std::path::PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        std::env::temp_dir().join(format!("herdr-{name}-{}-{nanos}", std::process::id()))
+    }
+
+    fn run_git(repo: &std::path::Path, args: &[&str]) {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "git -C {} {} failed: {}",
+            repo.display(),
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    fn create_repo_workspace(root: &std::path::Path, name: &str) -> std::path::PathBuf {
+        let repo = root.join(name);
+        std::fs::create_dir_all(&repo).unwrap();
+        run_git(&repo, &["init", "--bare", "--quiet", ".git"]);
+        run_git(
+            &repo.join(".git"),
+            &["config", "user.email", "herdr@example.invalid"],
+        );
+        run_git(&repo.join(".git"), &["config", "user.name", "Herdr Test"]);
+        let main = repo.join("main");
+        run_git(
+            &repo.join(".git"),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "-b",
+                "main",
+                main.to_str().unwrap(),
+            ],
+        );
+        std::fs::write(main.join("README.md"), "test\n").unwrap();
+        run_git(&main, &["add", "README.md"]);
+        run_git(&main, &["commit", "--quiet", "-m", "initial"]);
+        repo
+    }
 
     // `new_cwd = follow` must anchor on the focused pane for every creation
     // surface. Splits and tabs already do; a new workspace must follow the
@@ -326,6 +421,62 @@ mod tests {
         assert!(!discovery.repos_root_exists);
         assert!(discovery.repositories.is_empty());
         assert!(discovery.diagnostics[0].contains("does not exist"));
+    }
+
+    #[test]
+    fn api_workspace_discover_includes_runtime_summary_for_open_worktree() {
+        let repos_root = unique_temp_path("discover-runtime-summary");
+        std::fs::create_dir_all(&repos_root).unwrap();
+        let repo = create_repo_workspace(&repos_root, "alpha");
+        let checkout = repo.join("main");
+        let (_api_tx, api_rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(
+            &Config::default(),
+            true,
+            None,
+            api_rx,
+            crate::api::EventHub::default(),
+        );
+        app.state.repos_root = repos_root.clone();
+        app.state.workspaces = vec![Workspace::test_adversarial_identity_state()];
+        app.state.active = Some(0);
+        app.state.selected = 0;
+        app.state.ensure_test_terminals();
+        app.set_worktree_membership(
+            0,
+            crate::workspace::WorktreeSpaceMembership {
+                key: repo.join(".git").display().to_string(),
+                label: "alpha".into(),
+                repo_root: repo.clone(),
+                checkout_path: checkout.clone(),
+                is_linked_worktree: false,
+            },
+            false,
+        );
+
+        let response = app.handle_workspace_discover("req".into());
+
+        let success: SuccessResponse = serde_json::from_str(&response).unwrap();
+        let ResponseResult::WorkspaceDiscovery { discovery } = success.result else {
+            panic!("expected workspace discovery result");
+        };
+        let runtime = discovery.repositories[0]
+            .worktrees
+            .iter()
+            .find_map(|worktree| worktree.runtime.as_ref())
+            .expect("open worktree should have runtime summary");
+        assert_eq!(runtime.workspace_id, app.public_workspace_id(0));
+        assert_eq!(
+            runtime.pane_count,
+            app.state.workspaces[0].public_pane_numbers.len()
+        );
+        assert_eq!(runtime.tab_count, app.state.workspaces[0].tabs.len());
+        assert_eq!(
+            runtime.agent_status,
+            crate::workspace::WorktreeRuntimeAgentStatus::Unknown
+        );
+        app.state.assert_invariants_for_test();
+        let _ = std::fs::remove_dir_all(repos_root);
     }
 
     fn app_with_linked_worktree() -> App {
