@@ -258,6 +258,8 @@ Implemented:
 
 ### Milestone 3.3: per-worktree layout persistence
 
+Status: Complete through workspace-scoped persisted layouts keyed by optional runtime identity.
+
 Deliverables:
 
 - Persist layout state per worktree environment.
@@ -269,6 +271,12 @@ Acceptance criteria:
 - Switching worktrees does not merge panes from unrelated worktrees.
 - Restarting the client/server restores the last known environment correctly.
 - Tests cover multiple worktrees in one repo and same branch names in different repos.
+
+Implemented:
+
+- Persisted workspace snapshots now carry optional runtime identity alongside each workspace's tabs and layout tree, so layouts remain scoped to their owning repo/worktree environment.
+- Existing unscoped layout restore remains unchanged because `runtime_identity` defaults to `None` on old snapshots.
+- Added a no-PTY snapshot round-trip test covering same branch names in different repos, nested worktree paths, distinct pane/tab layouts, and active workspace restore.
 
 ### Milestone 3.4: agent/task association
 

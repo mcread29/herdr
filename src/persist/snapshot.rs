@@ -567,6 +567,25 @@ mod tests {
         }
     }
 
+    fn runtime_identity(
+        repo: &str,
+        worktree: &str,
+        branch: &str,
+    ) -> crate::workspace::RuntimeWorkspaceIdentity {
+        crate::workspace::RuntimeWorkspaceIdentity {
+            repo: crate::workspace::RepoWorkspaceIdentity {
+                id: repo.to_string(),
+                path: repo.into(),
+            },
+            worktree: crate::workspace::WorktreeEnvironmentIdentity {
+                id: format!("{worktree}#branch:{branch}"),
+                path: worktree.into(),
+                branch: Some(branch.to_string()),
+                head: Some(format!("head-{branch}")),
+            },
+        }
+    }
+
     #[test]
     fn round_trip_empty_session() {
         let snap = SessionSnapshot {
@@ -849,6 +868,60 @@ mod tests {
         assert_eq!(ws.tabs[0].root_pane, Some(0));
         assert_eq!(ws.tabs[0].panes[&0].cwd, PathBuf::from("/tmp/pion"));
         assert_eq!(ws.tabs[0].panes[&1].cwd, PathBuf::from("/tmp/herdr"));
+    }
+
+    #[test]
+    fn capture_keeps_layouts_scoped_to_distinct_worktree_identities() {
+        let mut first = Workspace::test_new("repo-a-dev");
+        first.runtime_identity = Some(runtime_identity(
+            "/repos/repo-a",
+            "/repos/repo-a/init0/dev",
+            "dev",
+        ));
+        let first_extra = first.test_split(Direction::Horizontal);
+        assert!(first.public_pane_numbers.contains_key(&first_extra));
+
+        let mut second = Workspace::test_new("repo-b-dev");
+        second.runtime_identity = Some(runtime_identity(
+            "/repos/repo-b",
+            "/repos/repo-b/dev",
+            "dev",
+        ));
+        second.test_add_tab(Some("tests"));
+
+        let mut state = AppState::test_new();
+        state.workspaces = vec![first, second];
+        state.active = Some(1);
+        state.selected = 1;
+        state.ensure_test_terminals();
+        state.assert_invariants_for_test();
+
+        let snapshot = capture_from_state(&state);
+        let json = serde_json::to_string(&snapshot).unwrap();
+        let restored = parse_snapshot(&json).unwrap();
+
+        assert_eq!(restored.workspaces.len(), 2);
+        assert_eq!(restored.active, Some(1));
+        assert_eq!(
+            restored.workspaces[0]
+                .runtime_identity
+                .as_ref()
+                .map(|identity| identity.worktree.id.as_str()),
+            Some("/repos/repo-a/init0/dev#branch:dev")
+        );
+        assert_eq!(
+            restored.workspaces[1]
+                .runtime_identity
+                .as_ref()
+                .map(|identity| identity.worktree.id.as_str()),
+            Some("/repos/repo-b/dev#branch:dev")
+        );
+        assert_ne!(
+            restored.workspaces[0].runtime_identity,
+            restored.workspaces[1].runtime_identity
+        );
+        assert_eq!(restored.workspaces[0].tabs[0].panes.len(), 2);
+        assert_eq!(restored.workspaces[1].tabs.len(), 2);
     }
 
     #[test]
