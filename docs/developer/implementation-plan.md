@@ -1,0 +1,349 @@
+# Trellis implementation plan
+
+Status: Phase 0 complete; later phases draft
+
+This plan turns the Trellis product roadmap into actionable development phases. Each phase should land in small, reviewable changes while preserving Herdr's current terminal runtime until an explicit migration step replaces it.
+
+## Phase 0: product lock and migration decisions
+
+Status: Complete. The product direction, compatibility policy, implementation inventory, and test baseline are recorded before broad code changes.
+
+Goal: make the Trellis direction implementable by resolving compatibility and naming decisions before broad code changes.
+
+### Milestone 0.1: compatibility policy
+
+Deliverables:
+
+- Decide whether Trellis is a compatibility-preserving evolution or a hard rebrand.
+- Define how existing Herdr config, state, sockets, and sessions are treated.
+- Document which names remain as aliases during the transition.
+- Record the decision in an ADR: [ADR 0002](../adr/0002-trellis-compatibility-policy.md).
+
+Acceptance criteria:
+
+- The policy answers binary name, config path, state path, socket path, API naming, and session migration questions.
+- The policy identifies any user-visible breaking changes.
+- Implementation phases below can reference one policy instead of reopening the question.
+
+### Milestone 0.2: implementation inventory
+
+Deliverables:
+
+- Audit current code for user-facing Herdr strings and multiplexer-first concepts.
+- Identify current persistence files and socket/API surfaces.
+- Identify the modules that own workspace, pane, tab, server, and agent state.
+- Produce a short migration map from current modules to target Trellis entities: [Phase 0 implementation inventory](phase-0-inventory.md).
+
+Acceptance criteria:
+
+- Every planned rename or model change has a known owner module.
+- High-risk surfaces are listed before edits begin: persistence, protocol, session restore, handoff, agent detection, and UI input state.
+
+### Milestone 0.3: test baseline
+
+Deliverables:
+
+- Name the characterization tests that protect existing runtime behavior.
+- Add missing tests for session identity or persistence if the current suite does not cover them.
+- Confirm the validation baseline before phase 1 starts: [Phase 0 test baseline](phase-0-test-baseline.md).
+
+Acceptance criteria:
+
+- There is a known green baseline.
+- Any intentional test gaps are documented with the phase that will close them.
+
+## Phase 1: rename and product shell
+
+Goal: introduce Trellis product language without changing deep runtime behavior more than necessary.
+
+### Milestone 1.1: public naming shell
+
+Deliverables:
+
+- Update user-facing app copy from multiplexer-first Herdr positioning to workspace-first Trellis positioning where the compatibility policy allows.
+- Add Trellis names to help text, onboarding, about/version surfaces, and docs references.
+- Keep required Herdr aliases for existing commands, paths, and automation.
+
+Acceptance criteria:
+
+- Existing supported Herdr commands still work unless the compatibility ADR explicitly says otherwise.
+- New Trellis-facing copy consistently describes repo workspaces and worktree environments.
+- No runtime session behavior changes are included in this milestone.
+
+### Milestone 1.2: command naming transition
+
+Deliverables:
+
+- Add or reserve Trellis command names for opening workspaces, switching worktrees, and launching shells.
+- Keep old command names as aliases when required by compatibility policy.
+- Update command help to prefer workspace outcomes over pane mechanics.
+
+Acceptance criteria:
+
+- Users can discover the new vocabulary from CLI help or in-app command lists.
+- Existing scripts using old command names continue to work when aliases are promised.
+- Command tests cover alias behavior.
+
+### Milestone 1.3: documentation sync
+
+Deliverables:
+
+- Update unreleased docs under `docs/next/` only when current behavior changes.
+- Keep planning docs under `docs/` aligned with implemented phase status.
+- Add release-note draft entries for user-visible naming changes.
+
+Acceptance criteria:
+
+- Stable public docs are not updated for unreleased behavior.
+- Planning docs clearly distinguish implemented behavior from intended behavior.
+
+## Phase 2: repo and worktree discovery
+
+Goal: make `~/repos` workspace discovery a first-class domain capability without yet attaching runtime sessions to worktrees.
+
+### Milestone 2.1: repos root configuration
+
+Deliverables:
+
+- Add a repos-root setting with default `~/repos`.
+- Load and validate the setting through the existing config path.
+- Expose the effective repos root to the app state or server API as a workspace fact, not UI-only state.
+
+Acceptance criteria:
+
+- Missing repos root is handled gracefully.
+- Invalid or inaccessible repos root produces a clear non-fatal error.
+- Tests cover default expansion and configured paths.
+
+### Milestone 2.2: repo workspace discovery
+
+Deliverables:
+
+- Implement discovery of repo workspace candidates under the repos root.
+- Qualify a candidate only when it contains a bare Git repository and has at least one registered worktree.
+- Avoid destructive Git commands; discovery must be read-only.
+
+Acceptance criteria:
+
+- Non-repo directories are ignored.
+- Normal non-bare checkouts are ignored or reported according to the documented policy.
+- Discovery supports multiple repos and stable sorting.
+- Unit tests use temporary fixture repos where practical.
+
+### Milestone 2.3: worktree parsing
+
+Deliverables:
+
+- Parse `git worktree list --porcelain` into a typed worktree model.
+- Capture absolute path, relative path, branch, detached HEAD, lock/prunable indicators where available.
+- Support nested worktree paths such as `init0/dev`.
+
+Acceptance criteria:
+
+- Parser tests cover branch worktrees, detached worktrees, nested worktrees, locked worktrees, and unusual spacing.
+- Display names are derived separately from stable identity.
+- Discovery does not infer worktrees from directory names alone.
+
+### Milestone 2.4: workspace summary API/state
+
+Deliverables:
+
+- Introduce `RepoWorkspace` and `WorktreeEnvironment` domain structs or equivalent.
+- Add a read-only summary path for discovered repo/worktree state.
+- Keep presentation state separate from discovered workspace facts.
+
+Acceptance criteria:
+
+- The TUI can request or compute a workspace list without scanning inside render code.
+- Tests can exercise discovery and summaries without PTYs.
+- No panes or runtime sessions are migrated yet.
+
+## Phase 3: worktree environments and runtime attachment
+
+Goal: attach panes, tasks, agents, and layouts to repo + worktree identity while preserving existing unscoped sessions during migration.
+
+### Milestone 3.1: identity model
+
+Deliverables:
+
+- Define stable IDs for repo workspaces and worktree environments based on canonical paths plus branch/HEAD metadata where needed.
+- Add optional repo/worktree identity fields to runtime sessions or pane ownership.
+- Keep old sessions representable as unscoped legacy sessions.
+
+Acceptance criteria:
+
+- Identity does not depend only on display names.
+- Nested worktrees do not collide.
+- Existing persisted sessions load after the schema change.
+- Identity invariants are covered by tests.
+
+### Milestone 3.2: spawn context
+
+Deliverables:
+
+- Make new shells/tasks/agents launch in the active worktree directory.
+- Store the intended worktree identity alongside the spawned runtime resource.
+- Add clear fallback behavior when the worktree path disappears.
+
+Acceptance criteria:
+
+- New panes start in the active worktree.
+- Missing/deleted worktrees produce an actionable error instead of silently spawning elsewhere.
+- Tests cover spawn command construction without requiring real PTYs where possible.
+
+### Milestone 3.3: per-worktree layout persistence
+
+Deliverables:
+
+- Persist layout state per worktree environment.
+- Restore the correct layout when switching back to a worktree.
+- Keep legacy layout restore working for unscoped sessions.
+
+Acceptance criteria:
+
+- Switching worktrees does not merge panes from unrelated worktrees.
+- Restarting the client/server restores the last known environment correctly.
+- Tests cover multiple worktrees in one repo and same branch names in different repos.
+
+### Milestone 3.4: agent/task association
+
+Deliverables:
+
+- Associate agent panes and task runners with a worktree environment.
+- Show agent/task status in workspace summaries.
+- Keep detector logic evidence-based and independent from workspace discovery.
+
+Acceptance criteria:
+
+- Agent status follows the owning worktree environment.
+- Runtime status is not derived from user-visible scrollback.
+- Existing agent detection tests still pass.
+
+## Phase 4: terminal IDE workflow UI
+
+Goal: reshape the TUI around repo/worktree workflows while preserving real terminal interaction as the main work surface.
+
+### Milestone 4.1: workspace launcher
+
+Deliverables:
+
+- Add a launcher surface for discovered repo workspaces.
+- Show repo name, recent/active worktree, dirty worktree count when available, running resource count, and last opened time when available.
+- Provide keyboard and mouse actions to open a repo workspace.
+
+Acceptance criteria:
+
+- Launcher works when no repo is open.
+- Empty or missing repos root has a helpful empty state.
+- Rendering remains pure; discovery and mutations do not happen inside render.
+
+### Milestone 4.2: repo workspace dashboard
+
+Deliverables:
+
+- Add a repo-level dashboard showing known worktrees and high-level state.
+- Provide actions to open/switch a worktree, create a shell in a worktree, and open in Forker when available.
+- Keep destructive Git actions out of the dashboard unless separately designed.
+
+Acceptance criteria:
+
+- Active worktree is visually unmistakable.
+- Nested worktree paths are unambiguous.
+- Dirty/clean/running/blocked states use text labels, not color alone.
+
+### Milestone 4.3: worktree switcher
+
+Deliverables:
+
+- Add fast switching between worktree environments.
+- Restore the selected environment's layout and runtime context.
+- Provide search/filter behavior if the repo has many worktrees.
+
+Acceptance criteria:
+
+- Switching worktrees is a primary flow, not hidden behind generic pane commands.
+- Running panes remain attached to their original worktree unless explicitly moved.
+- Tests cover state transitions independent of PTYs.
+
+### Milestone 4.4: workspace-aware command palette
+
+Deliverables:
+
+- Organize commands around repo/worktree outcomes.
+- Add commands such as `open repo workspace`, `switch worktree`, `new shell in active worktree`, `run test task`, and `show dirty worktrees`.
+- Keep lower-level pane commands available but secondary.
+
+Acceptance criteria:
+
+- Command names match product vocabulary.
+- Disabled commands explain missing context, for example no active repo or worktree.
+- Keyboard and mouse flows remain first-class.
+
+### Milestone 4.5: status and attention surfaces
+
+Deliverables:
+
+- Add status surfaces for active repo, active worktree, running tasks, blocked agents, and dirty worktrees.
+- Reuse existing modal/sidebar/status patterns instead of inventing one-off UI.
+- Avoid decorative UI that competes with terminal content.
+
+Acceptance criteria:
+
+- The user can always answer: which repo, which worktree, what is running, what needs attention.
+- Terminal pane content remains the dominant focus in the worktree environment.
+- UI state remains presentation-only and does not become the source of workspace identity.
+
+## Phase 5: Forker handoff and Git attention
+
+Goal: make the Trellis/Forker boundary feel intentional and useful without turning Trellis into a Git client.
+
+### Milestone 5.1: open in Forker
+
+Deliverables:
+
+- Add a command to open the current repo/worktree in Forker.
+- Detect whether Forker is available and show a clear message when it is not.
+- Pass enough context for Forker to open the matching repo/worktree view when supported.
+
+Acceptance criteria:
+
+- The command is available from the dashboard, command palette, and active worktree context.
+- Failure modes are non-destructive and actionable.
+- The integration does not require Trellis to perform Git writes.
+
+### Milestone 5.2: Git attention indicators
+
+Deliverables:
+
+- Show high-level Git attention indicators: dirty, ahead/behind, detached, locked, prunable, conflict-like states if cheaply detectable.
+- Link attention states to Forker handoff rather than duplicating full Git workflows.
+- Cache or throttle Git reads to avoid UI stalls.
+
+Acceptance criteria:
+
+- Indicators are read-only and cheap enough for routine refresh.
+- States include text labels and accessible wording.
+- Stale or failed Git reads are visible as unknown/stale, not silently treated as clean.
+
+### Milestone 5.3: shared configuration alignment
+
+Deliverables:
+
+- Decide whether Trellis and Forker share repos-root configuration.
+- If shared config is used, define ownership and conflict behavior.
+- Document handoff workflows in unreleased docs.
+
+Acceptance criteria:
+
+- Trellis can operate without Forker installed.
+- Shared settings, if any, have one source of truth.
+- User docs explain when to use Trellis and when to use Forker.
+
+## Cross-phase engineering guardrails
+
+- Keep runtime facts in server/domain state and presentation state in the TUI/client layer.
+- Do not mutate app state during render.
+- Keep Git discovery read-only until a separately designed Git-write workflow exists.
+- Preserve real PTY behavior and session restore across every phase.
+- Add characterization tests before broad refactors of identity, persistence, protocol, restore, handoff, or agent authority.
+- Prefer `just check` before committing phase work; document any narrower validation.

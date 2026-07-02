@@ -8,8 +8,17 @@ __pycache__/
 .DS_Store
 
 /docs/*
+!/docs/README.md
+!/docs/adr/
+!/docs/adr/**
+!/docs/developer/
+!/docs/developer/**
 !/docs/next/
 !/docs/next/**
+!/docs/product/
+!/docs/product/**
+!/docs/user/
+!/docs/user/**
 /.local/
 /backlog
 
