@@ -303,6 +303,8 @@ Implemented:
 
 ## Phase 4: terminal IDE workflow UI
 
+Status: Complete for the current repo/worktree dashboard, switcher, command menu, and runtime-identity status surfaces.
+
 Goal: reshape the TUI around repo/worktree workflows while preserving real terminal interaction as the main work surface.
 
 Readiness: Phase 4 can start now. Phases 1-3 provide the required backend foundation: read-only workspace discovery, repo/worktree runtime identity, worktree-aware spawn context, scoped persistence, and runtime summaries for open worktrees.
@@ -336,6 +338,8 @@ Acceptance criteria:
 
 ### Milestone 4.2: repo workspace dashboard
 
+Status: Complete for workspace.discover/runtime-summary backed dashboard flows.
+
 Deliverables:
 
 - Add a repo-level dashboard showing known worktrees and high-level state.
@@ -348,7 +352,16 @@ Acceptance criteria:
 - Nested worktree paths are unambiguous.
 - Dirty/clean/running/blocked states use text labels, not color alone.
 
+Implemented:
+
+- Multi-worktree repo launcher selection now opens a repo dashboard sourced from the existing `workspace.discover` summary and attached runtime summaries.
+- The dashboard lists known worktrees with full paths for nested-path clarity and explicit text labels such as `ACTIVE OPEN`, `OPEN`, `NOT OPEN`, pane counts, and agent status.
+- Dashboard actions switch to open worktrees through workspace focus, create shells through the worktree-aware workspace creation path, and report Forker handoff as unavailable until the integration exists.
+- Dirty counts, last-opened time, and destructive Git actions remain hidden/absent because no reliable backend data or design exists for them yet.
+
 ### Milestone 4.3: worktree switcher
+
+Status: Complete for dashboard-backed switching.
 
 Deliverables:
 
@@ -362,7 +375,16 @@ Acceptance criteria:
 - Running panes remain attached to their original worktree unless explicitly moved.
 - Tests cover state transitions independent of PTYs.
 
+Implemented:
+
+- Added a primary `switch worktree` command-menu action that opens the current repo dashboard with the active worktree selected.
+- Switching to an already-open worktree focuses its workspace through the runtime workspace-focus path, preserving panes on their owning worktree.
+- Selecting a not-open worktree creates a focused shell through the existing worktree-aware workspace creation path.
+- Added narrow state-machine tests for dashboard selection and open-worktree switching without PTYs.
+
 ### Milestone 4.4: workspace-aware command palette
+
+Status: Complete for the current global command menu surface.
 
 Deliverables:
 
@@ -377,7 +399,16 @@ Acceptance criteria:
 - Disabled commands explain missing context or missing backend capability, for example no active repo/worktree, task runner not configured, or dirty-status data unavailable.
 - Keyboard and mouse flows remain first-class.
 
+Implemented:
+
+- The global launcher command menu now lists `open repo workspace`, `switch worktree`, and `new shell in active worktree` as primary workspace outcomes.
+- `switch worktree` opens the current repo dashboard when runtime identity is available, otherwise falls back to the repo launcher instead of guessing.
+- `new shell in active worktree` uses the active workspace runtime identity and the workspace creation API path; without an active worktree it falls back to repo selection.
+- Future task-runner and dirty-worktree commands remain absent because those backend concepts are not available yet.
+
 ### Milestone 4.5: status and attention surfaces
+
+Status: Complete for runtime-identity and existing agent-summary data.
 
 Deliverables:
 
@@ -392,6 +423,12 @@ Acceptance criteria:
 - Missing status capabilities are either hidden or explicitly explained; they are not represented as false clean/idle states.
 - Terminal pane content remains the dominant focus in the worktree environment.
 - UI state remains presentation-only and does not become the source of workspace identity.
+
+Implemented:
+
+- Added a lightweight active workspace status overlay showing repo, worktree, and pane count from runtime identity and workspace state.
+- The repo dashboard shows open/active text labels, pane counts, and aggregate agent status from `workspace.discover` runtime summaries.
+- Dirty-worktree, last-opened, and task-runner status remain hidden until server-owned backend data exists.
 
 ## Phase 5: Forker handoff and Git attention
 

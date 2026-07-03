@@ -75,6 +75,8 @@ pub(super) fn modal_action_from_buttons<A: Copy>(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum GlobalMenuAction {
     OpenRepoWorkspace,
+    SwitchWorktree,
+    NewShellInActiveWorktree,
     Detach,
     WhatsNew,
     Keybinds,
@@ -85,6 +87,8 @@ pub(crate) enum GlobalMenuAction {
 pub(super) fn global_menu_actions(state: &AppState) -> Vec<GlobalMenuAction> {
     let mut actions = vec![
         GlobalMenuAction::OpenRepoWorkspace,
+        GlobalMenuAction::SwitchWorktree,
+        GlobalMenuAction::NewShellInActiveWorktree,
         GlobalMenuAction::Settings,
         GlobalMenuAction::Keybinds,
         GlobalMenuAction::ReloadConfig,
@@ -133,6 +137,9 @@ pub(super) fn apply_global_menu_action(state: &mut AppState, action: GlobalMenuA
         GlobalMenuAction::OpenRepoWorkspace => {
             state.mode = Mode::RepoLauncher;
         }
+        GlobalMenuAction::SwitchWorktree | GlobalMenuAction::NewShellInActiveWorktree => {
+            leave_modal(state);
+        }
         GlobalMenuAction::Detach => {
             leave_modal(state);
             request_detach(state);
@@ -144,21 +151,6 @@ pub(super) fn apply_global_menu_action(state: &mut AppState, action: GlobalMenuA
             leave_modal(state);
         }
         GlobalMenuAction::Settings => super::settings::open_settings(state),
-    }
-}
-
-pub(crate) fn handle_global_menu_key(state: &mut AppState, key: KeyEvent) {
-    let actions = global_menu_actions(state);
-    match key.code {
-        KeyCode::Esc => leave_modal(state),
-        KeyCode::Up | KeyCode::Char('k') => state.global_menu.move_prev(),
-        KeyCode::Down | KeyCode::Char('j') => state.global_menu.move_next(actions.len()),
-        KeyCode::Enter => {
-            if let Some(action) = actions.get(state.global_menu.highlighted).copied() {
-                apply_global_menu_action(state, action);
-            }
-        }
-        _ => {}
     }
 }
 

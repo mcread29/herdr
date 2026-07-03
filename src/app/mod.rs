@@ -525,6 +525,7 @@ impl App {
             worktree_create: None,
             worktree_open: None,
             repo_launcher: None,
+            repo_dashboard: None,
             worktree_remove: None,
             repos_root,
             worktree_directory,
@@ -1648,6 +1649,9 @@ impl App {
             Mode::RepoLauncher => {
                 self.handle_repo_launcher_key(key_event);
             }
+            Mode::RepoDashboard => {
+                self.handle_repo_dashboard_key(key_event);
+            }
             Mode::ConfirmRemoveWorktree => {
                 self.handle_worktree_remove_key(key_event);
             }
@@ -1664,7 +1668,7 @@ impl App {
                 input::handle_keybind_help_key(&mut self.state, key_event);
             }
             Mode::GlobalMenu => {
-                input::handle_global_menu_key(&mut self.state, key_event);
+                self.handle_global_menu_key(key_event);
             }
             Mode::Onboarding => {
                 self.handle_onboarding_key(key_event);

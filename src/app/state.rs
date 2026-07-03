@@ -609,6 +609,37 @@ pub struct RepoLauncherState {
     pub error: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoDashboardState {
+    pub discovery: crate::workspace::WorkspaceDiscoverySummary,
+    pub selected_repo: usize,
+    pub selected_worktree: usize,
+    pub error: Option<String>,
+}
+
+impl RepoDashboardState {
+    pub(crate) fn selected_repo(&self) -> Option<&crate::workspace::RepoWorkspace> {
+        self.discovery.repositories.get(self.selected_repo)
+    }
+
+    pub(crate) fn selected_worktree(&self) -> Option<&crate::workspace::WorktreeEnvironment> {
+        self.selected_repo()
+            .and_then(|repo| repo.worktrees.get(self.selected_worktree))
+    }
+
+    pub(crate) fn select_previous(&mut self) {
+        self.selected_worktree = self.selected_worktree.saturating_sub(1);
+    }
+
+    pub(crate) fn select_next(&mut self) {
+        let max = self
+            .selected_repo()
+            .map(|repo| repo.worktrees.len().saturating_sub(1))
+            .unwrap_or(0);
+        self.selected_worktree = (self.selected_worktree + 1).min(max);
+    }
+}
+
 impl RepoLauncherState {
     pub(crate) fn selected_repo(&self) -> Option<&crate::workspace::RepoWorkspace> {
         self.discovery.repositories.get(self.selected_repo)
@@ -802,6 +833,7 @@ pub enum Mode {
     NewLinkedWorktree,
     OpenExistingWorktree,
     RepoLauncher,
+    RepoDashboard,
     ConfirmRemoveWorktree,
     Resize,
     ConfirmClose,
@@ -1347,6 +1379,7 @@ pub struct AppState {
     pub worktree_create: Option<WorktreeCreateState>,
     pub worktree_open: Option<WorktreeOpenState>,
     pub repo_launcher: Option<RepoLauncherState>,
+    pub repo_dashboard: Option<RepoDashboardState>,
     pub worktree_remove: Option<WorktreeRemoveState>,
     pub repos_root: std::path::PathBuf,
     pub worktree_directory: std::path::PathBuf,
@@ -1700,6 +1733,7 @@ impl AppState {
             worktree_create: None,
             worktree_open: None,
             repo_launcher: None,
+            repo_dashboard: None,
             worktree_remove: None,
             repos_root: std::path::PathBuf::from("/tmp/repos"),
             worktree_directory: std::path::PathBuf::from("/tmp/herdr-worktrees"),

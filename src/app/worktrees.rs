@@ -5,8 +5,8 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::{
     state::{
-        RepoLauncherState, WorktreeCreateState, WorktreeOpenEntry, WorktreeOpenState,
-        WorktreeRemoveState,
+        RepoDashboardState, RepoLauncherState, WorktreeCreateState, WorktreeOpenEntry,
+        WorktreeOpenState, WorktreeRemoveState,
     },
     App, Mode,
 };
@@ -250,6 +250,67 @@ impl App {
         self.state.mode = Mode::RepoLauncher;
     }
 
+    pub(crate) fn open_current_repo_worktree_switcher(&mut self) {
+        let Some(active_identity) = self
+            .state
+            .active
+            .and_then(|idx| self.state.workspaces.get(idx))
+            .and_then(|workspace| workspace.runtime_identity.as_ref())
+        else {
+            self.open_repo_launcher();
+            return;
+        };
+        let active_repo_id = active_identity.repo.id.clone();
+        let active_worktree_id = active_identity.worktree.id.clone();
+        let mut discovery = crate::workspace::discover_repo_workspaces(&self.state.repos_root);
+        self.attach_runtime_to_workspace_discovery(&mut discovery);
+        let Some(selected_repo) = discovery
+            .repositories
+            .iter()
+            .position(|repo| repo.id == active_repo_id)
+        else {
+            self.open_repo_launcher();
+            return;
+        };
+        let selected_worktree = discovery.repositories[selected_repo]
+            .worktrees
+            .iter()
+            .position(|worktree| worktree.id == active_worktree_id)
+            .unwrap_or(0);
+        self.state.repo_dashboard = Some(RepoDashboardState {
+            discovery,
+            selected_repo,
+            selected_worktree,
+            error: None,
+        });
+        self.state.mode = Mode::RepoDashboard;
+    }
+
+    pub(crate) fn create_shell_in_active_worktree(&mut self) {
+        let Some(path) = self
+            .state
+            .active
+            .and_then(|idx| self.state.workspaces.get(idx))
+            .and_then(|workspace| workspace.runtime_identity.as_ref())
+            .map(|identity| identity.worktree.path.display().to_string())
+        else {
+            self.open_repo_launcher();
+            return;
+        };
+        self.state.mode = Mode::Terminal;
+        self.dispatch_runtime_mutation(
+            "tui.command.new_shell_active_worktree",
+            crate::api::schema::Method::WorkspaceCreate(
+                crate::api::schema::WorkspaceCreateParams {
+                    cwd: Some(path),
+                    focus: true,
+                    label: None,
+                    env: Default::default(),
+                },
+            ),
+        );
+    }
+
     pub(crate) fn handle_repo_launcher_key(&mut self, key: KeyEvent) {
         match key.code {
             KeyCode::Esc => {
@@ -290,8 +351,16 @@ impl App {
             return;
         };
         if !launcher.choosing_worktree && repo.worktrees.len() > 1 {
-            launcher.choosing_worktree = true;
-            launcher.selected_worktree = 0;
+            let selected_repo = launcher.selected_repo;
+            let discovery = launcher.discovery.clone();
+            self.state.repo_dashboard = Some(RepoDashboardState {
+                discovery,
+                selected_repo,
+                selected_worktree: 0,
+                error: None,
+            });
+            self.state.repo_launcher = None;
+            self.state.mode = Mode::RepoDashboard;
             return;
         }
         let Some(worktree) = launcher.selected_worktree() else {
@@ -307,6 +376,93 @@ impl App {
         self.state.mode = Mode::Terminal;
         self.dispatch_runtime_mutation(
             "tui.repo_launcher.open_worktree",
+            crate::api::schema::Method::WorkspaceCreate(
+                crate::api::schema::WorkspaceCreateParams {
+                    cwd: Some(path),
+                    focus: true,
+                    label: None,
+                    env: Default::default(),
+                },
+            ),
+        );
+    }
+
+    pub(crate) fn handle_repo_dashboard_key(&mut self, key: KeyEvent) {
+        match key.code {
+            KeyCode::Esc => {
+                self.state.repo_dashboard = None;
+                self.state.mode = if self.state.active.is_some() {
+                    Mode::Terminal
+                } else {
+                    Mode::Navigate
+                };
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                if let Some(dashboard) = &mut self.state.repo_dashboard {
+                    dashboard.select_previous();
+                }
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                if let Some(dashboard) = &mut self.state.repo_dashboard {
+                    dashboard.select_next();
+                }
+            }
+            KeyCode::Enter | KeyCode::Char('o') => self.open_or_switch_dashboard_worktree(),
+            KeyCode::Char('s') => self.create_dashboard_worktree_shell(),
+            KeyCode::Char('f') => {
+                if let Some(dashboard) = &mut self.state.repo_dashboard {
+                    dashboard.error = Some("Forker handoff is not available yet.".into());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn open_or_switch_dashboard_worktree(&mut self) {
+        let Some(worktree) = self
+            .state
+            .repo_dashboard
+            .as_ref()
+            .and_then(|dashboard| dashboard.selected_worktree())
+        else {
+            return;
+        };
+        if worktree.bare || worktree.prunable {
+            if let Some(dashboard) = &mut self.state.repo_dashboard {
+                dashboard.error = Some("That worktree is not openable from the dashboard.".into());
+            }
+            return;
+        }
+        if let Some(runtime) = &worktree.runtime {
+            let workspace_id = runtime.workspace_id.clone();
+            self.state.repo_dashboard = None;
+            self.state.mode = Mode::Terminal;
+            self.runtime_workspace_focus("tui.repo_dashboard.switch_worktree", workspace_id);
+            return;
+        }
+        self.create_dashboard_worktree_shell();
+    }
+
+    pub(crate) fn create_dashboard_worktree_shell(&mut self) {
+        let Some(worktree) = self
+            .state
+            .repo_dashboard
+            .as_ref()
+            .and_then(|dashboard| dashboard.selected_worktree())
+        else {
+            return;
+        };
+        if worktree.bare || worktree.prunable {
+            if let Some(dashboard) = &mut self.state.repo_dashboard {
+                dashboard.error = Some("That worktree cannot create a shell.".into());
+            }
+            return;
+        }
+        let path = worktree.path.clone();
+        self.state.repo_dashboard = None;
+        self.state.mode = Mode::Terminal;
+        self.dispatch_runtime_mutation(
+            "tui.repo_dashboard.new_shell",
             crate::api::schema::Method::WorkspaceCreate(
                 crate::api::schema::WorkspaceCreateParams {
                     cwd: Some(path),
@@ -1154,6 +1310,133 @@ mod tests {
         for (_, runtime) in app.terminal_runtimes.drain() {
             runtime.shutdown();
         }
+    }
+
+    fn dashboard_discovery() -> crate::workspace::WorkspaceDiscoverySummary {
+        crate::workspace::WorkspaceDiscoverySummary {
+            repos_root: "/repos".into(),
+            repos_root_exists: true,
+            diagnostics: Vec::new(),
+            repositories: vec![crate::workspace::RepoWorkspace {
+                id: "repo".into(),
+                name: "repo".into(),
+                path: "/repos/repo".into(),
+                bare_git_dir: "/repos/repo/.git".into(),
+                worktrees: vec![
+                    crate::workspace::WorktreeEnvironment {
+                        id: "main".into(),
+                        path: "/repos/repo/main".into(),
+                        relative_path: Some("main".into()),
+                        branch: Some("main".into()),
+                        head: None,
+                        detached: false,
+                        bare: false,
+                        locked: false,
+                        lock_reason: None,
+                        prunable: false,
+                        prune_reason: None,
+                        runtime: None,
+                    },
+                    crate::workspace::WorktreeEnvironment {
+                        id: "nested".into(),
+                        path: "/repos/repo/init0/dev".into(),
+                        relative_path: Some("init0/dev".into()),
+                        branch: Some("dev".into()),
+                        head: None,
+                        detached: false,
+                        bare: false,
+                        locked: false,
+                        lock_reason: None,
+                        prunable: false,
+                        prune_reason: None,
+                        runtime: Some(crate::workspace::WorktreeRuntimeSummary {
+                            workspace_id: "open-ws".into(),
+                            pane_count: 2,
+                            tab_count: 1,
+                            agent_status: crate::workspace::WorktreeRuntimeAgentStatus::Working,
+                        }),
+                    },
+                ],
+            }],
+        }
+    }
+
+    #[test]
+    fn repo_launcher_routes_multi_worktree_repo_to_dashboard() {
+        let mut app = app_for_worktree_tests();
+        app.state.repo_launcher = Some(RepoLauncherState {
+            discovery: dashboard_discovery(),
+            selected_repo: 0,
+            selected_worktree: 0,
+            choosing_worktree: false,
+            error: None,
+        });
+        app.state.mode = Mode::RepoLauncher;
+
+        app.submit_repo_launcher_selection();
+
+        assert_eq!(app.state.mode, Mode::RepoDashboard);
+        {
+            let dashboard = app.state.repo_dashboard.as_ref().expect("dashboard state");
+            assert_eq!(dashboard.selected_worktree, 0);
+            assert_eq!(
+                dashboard
+                    .selected_repo()
+                    .and_then(|repo| repo.worktrees.get(1))
+                    .and_then(|worktree| worktree.relative_path.as_deref()),
+                Some("init0/dev")
+            );
+        }
+        shutdown_test_runtimes(&mut app);
+    }
+
+    #[test]
+    fn repo_dashboard_selection_and_forker_action_are_state_only() {
+        let mut app = app_for_worktree_tests();
+        app.state.repo_dashboard = Some(RepoDashboardState {
+            discovery: dashboard_discovery(),
+            selected_repo: 0,
+            selected_worktree: 0,
+            error: None,
+        });
+        app.state.mode = Mode::RepoDashboard;
+
+        app.handle_repo_dashboard_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        app.handle_repo_dashboard_key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::NONE));
+
+        let dashboard = app.state.repo_dashboard.as_ref().expect("dashboard state");
+        assert_eq!(dashboard.selected_worktree, 1);
+        assert_eq!(
+            dashboard.error.as_deref(),
+            Some("Forker handoff is not available yet.")
+        );
+        shutdown_test_runtimes(&mut app);
+    }
+
+    #[test]
+    fn repo_dashboard_switches_open_worktree_by_workspace_id() {
+        let mut app = app_for_worktree_tests();
+        app.state.workspaces = vec![
+            crate::workspace::Workspace::test_new("current"),
+            crate::workspace::Workspace::test_new("open-ws"),
+        ];
+        app.state.workspaces[1].id = "open-ws".into();
+        app.state.active = Some(0);
+        app.state.selected = 0;
+        app.state.repo_dashboard = Some(RepoDashboardState {
+            discovery: dashboard_discovery(),
+            selected_repo: 0,
+            selected_worktree: 1,
+            error: None,
+        });
+        app.state.mode = Mode::RepoDashboard;
+
+        app.open_or_switch_dashboard_worktree();
+
+        assert_eq!(app.state.active, Some(1));
+        assert_eq!(app.state.mode, Mode::Terminal);
+        assert!(app.state.repo_dashboard.is_none());
+        shutdown_test_runtimes(&mut app);
     }
 
     #[test]

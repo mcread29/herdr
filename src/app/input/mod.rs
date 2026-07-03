@@ -45,8 +45,8 @@ mod terminal;
 
 pub(crate) use self::{
     modal::{
-        handle_global_menu_key, handle_keybind_help_key, handle_navigator_key,
-        insert_navigator_search_text, insert_rename_input_text,
+        handle_keybind_help_key, handle_navigator_key, insert_navigator_search_text,
+        insert_rename_input_text,
     },
     navigate::terminal_direct_navigation_action,
     settings::open_settings_at,
@@ -66,6 +66,29 @@ use super::App;
 // ---------------------------------------------------------------------------
 
 impl App {
+    pub(crate) fn handle_global_menu_key(&mut self, key: KeyEvent) {
+        let actions = modal::global_menu_actions(&self.state);
+        match key.code {
+            KeyCode::Esc => modal::leave_modal(&mut self.state),
+            KeyCode::Up | KeyCode::Char('k') => self.state.global_menu.move_prev(),
+            KeyCode::Down | KeyCode::Char('j') => self.state.global_menu.move_next(actions.len()),
+            KeyCode::Enter => {
+                if let Some(action) = actions.get(self.state.global_menu.highlighted).copied() {
+                    match action {
+                        modal::GlobalMenuAction::SwitchWorktree => {
+                            self.open_current_repo_worktree_switcher();
+                        }
+                        modal::GlobalMenuAction::NewShellInActiveWorktree => {
+                            self.create_shell_in_active_worktree();
+                        }
+                        other => modal::apply_global_menu_action(&mut self.state, other),
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub(super) async fn handle_key(&mut self, key: TerminalKey) {
         let key_event = key.as_key_event();
         if modal_paste_target_active(&self.state) && is_modal_paste_shortcut(&key_event) {
@@ -91,6 +114,7 @@ impl App {
                 Mode::NewLinkedWorktree => self.handle_worktree_create_key(key_event),
                 Mode::OpenExistingWorktree => self.handle_worktree_open_key(key_event),
                 Mode::RepoLauncher => self.handle_repo_launcher_key(key_event),
+                Mode::RepoDashboard => self.handle_repo_dashboard_key(key_event),
                 Mode::ConfirmRemoveWorktree => self.handle_worktree_remove_key(key_event),
                 Mode::Resize => self.handle_resize_key_via_api(key),
                 Mode::ConfirmClose => self.handle_confirm_close_key_via_api(key_event),
@@ -98,7 +122,7 @@ impl App {
                     self.handle_context_menu_key_via_api(key_event);
                 }
                 Mode::Settings => self.handle_settings_key(key_event),
-                Mode::GlobalMenu => handle_global_menu_key(&mut self.state, key_event),
+                Mode::GlobalMenu => self.handle_global_menu_key(key_event),
                 Mode::KeybindHelp => handle_keybind_help_key(&mut self.state, key_event),
                 Mode::Navigator => {
                     handle_navigator_key(&mut self.state, &self.terminal_runtimes, key_event)

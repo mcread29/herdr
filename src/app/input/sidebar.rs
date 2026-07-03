@@ -199,6 +199,8 @@ impl AppState {
     pub(crate) fn global_menu_labels(&self) -> Vec<&'static str> {
         let mut labels = vec![
             "open repo workspace",
+            "switch worktree",
+            "new shell in active worktree",
             "settings",
             "keybinds",
             "reload config",

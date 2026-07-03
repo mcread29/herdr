@@ -529,6 +529,126 @@ pub(super) fn render_repo_launcher_overlay(app: &AppState, frame: &mut Frame, ar
     );
 }
 
+pub(super) fn render_repo_dashboard_overlay(app: &AppState, frame: &mut Frame, area: Rect) {
+    let Some(inner) = render_modal_shell(frame, area, 88, 26, &app.palette) else {
+        return;
+    };
+
+    let Some(dashboard) = app.repo_dashboard.as_ref() else {
+        return;
+    };
+
+    let rows = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Min(5),
+        Constraint::Length(2),
+    ])
+    .split(inner);
+    let title = dashboard
+        .selected_repo()
+        .map(|repo| format!("repo dashboard · {}", repo.name))
+        .unwrap_or_else(|| "repo dashboard".to_string());
+    render_modal_header(frame, rows[0], &title, &app.palette);
+
+    let active_workspace_id = app
+        .active
+        .and_then(|idx| app.workspaces.get(idx))
+        .map(|workspace| workspace.id.as_str());
+    let mut lines = Vec::new();
+    if let Some(repo) = dashboard.selected_repo() {
+        lines.push(Line::from(Span::styled(
+            format!("repo path: {}", repo.path),
+            Style::default().fg(app.palette.overlay1),
+        )));
+        lines.push(Line::from(""));
+        for (idx, worktree) in repo.worktrees.iter().enumerate() {
+            lines.push(repo_dashboard_worktree_line(
+                app,
+                worktree,
+                idx == dashboard.selected_worktree,
+                active_workspace_id,
+            ));
+        }
+    } else {
+        lines.push(Line::from(Span::styled(
+            "No repo is selected.",
+            Style::default().fg(app.palette.overlay1),
+        )));
+    }
+
+    if let Some(error) = &dashboard.error {
+        lines.push(Line::from(Span::styled(
+            error,
+            Style::default().fg(app.palette.red),
+        )));
+    }
+
+    frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), rows[1]);
+    frame.render_widget(
+        Paragraph::new(
+            "↑↓/j/k select · enter/o open or switch · s new shell · f Forker · esc close",
+        )
+        .style(Style::default().fg(app.palette.overlay0)),
+        rows[2],
+    );
+}
+
+fn repo_dashboard_worktree_line<'a>(
+    app: &AppState,
+    worktree: &'a crate::workspace::WorktreeEnvironment,
+    selected: bool,
+    active_workspace_id: Option<&str>,
+) -> Line<'a> {
+    let style = if selected {
+        Style::default()
+            .fg(panel_contrast_fg(&app.palette))
+            .bg(app.palette.accent)
+            .add_modifier(Modifier::BOLD)
+    } else {
+        Style::default().fg(app.palette.text)
+    };
+    let path_label = worktree
+        .relative_path
+        .as_deref()
+        .filter(|path| !path.is_empty())
+        .unwrap_or(&worktree.path);
+    let branch = worktree.branch.as_deref().unwrap_or("detached");
+    let mut labels = Vec::new();
+    match &worktree.runtime {
+        Some(runtime) if Some(runtime.workspace_id.as_str()) == active_workspace_id => {
+            labels.push("ACTIVE OPEN".to_string());
+        }
+        Some(_) => labels.push("OPEN".to_string()),
+        None => labels.push("NOT OPEN".to_string()),
+    }
+    if worktree.detached {
+        labels.push("detached".to_string());
+    }
+    if worktree.locked {
+        labels.push("locked".to_string());
+    }
+    if worktree.prunable {
+        labels.push("prunable".to_string());
+    }
+    if let Some(runtime) = &worktree.runtime {
+        labels.push(format!("{} panes", runtime.pane_count));
+        labels.push(format!("agent {:?}", runtime.agent_status).to_lowercase());
+    }
+    Line::from(vec![
+        Span::styled(if selected { "› " } else { "  " }, style),
+        Span::styled(format!("[{labels}] ", labels = labels.join(" · ")), style),
+        Span::styled(path_label.to_string(), style),
+        Span::styled(
+            format!("  branch {branch}  path {}", worktree.path),
+            if selected {
+                style
+            } else {
+                Style::default().fg(app.palette.overlay1)
+            },
+        ),
+    ])
+}
+
 fn repo_launcher_worktree_line<'a>(
     app: &AppState,
     worktree: &'a crate::workspace::WorktreeEnvironment,

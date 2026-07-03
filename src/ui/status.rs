@@ -9,10 +9,51 @@ use ratatui::{
 use super::text::display_width_u16;
 use super::widgets::panel_contrast_fg;
 use crate::{
-    app::state::{CopyFeedback, Palette, ToastKind, ToastNotification},
+    app::{
+        state::{CopyFeedback, Palette, ToastKind, ToastNotification},
+        AppState,
+    },
     config::{ToastClipboardPosition, ToastHerdrPosition},
     detect::AgentState,
 };
+
+pub(super) fn render_workspace_status(frame: &mut Frame, area: Rect, app: &AppState) {
+    if area.width == 0 || area.height == 0 {
+        return;
+    }
+    let Some(ws) = app.active.and_then(|idx| app.workspaces.get(idx)) else {
+        return;
+    };
+    let Some(identity) = &ws.runtime_identity else {
+        return;
+    };
+    let pane_count: usize = ws.tabs.iter().map(|tab| tab.panes.len()).sum();
+    let repo = identity
+        .repo
+        .path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("repo");
+    let worktree = identity
+        .worktree
+        .path
+        .strip_prefix(&identity.repo.path)
+        .ok()
+        .and_then(|path| path.to_str())
+        .filter(|path| !path.is_empty())
+        .unwrap_or_else(|| identity.worktree.path.to_str().unwrap_or("worktree"));
+    let text = format!(" repo {repo} · worktree {worktree} · {pane_count} panes ");
+    let width = display_width_u16(&text).min(area.width);
+    let rect = Rect::new(area.x + area.width.saturating_sub(width), area.y, width, 1);
+    frame.render_widget(
+        Paragraph::new(text).style(
+            Style::default()
+                .fg(app.palette.overlay1)
+                .bg(app.palette.panel_bg),
+        ),
+        rect,
+    );
+}
 
 pub(crate) fn copy_feedback_rect(
     area: Rect,
