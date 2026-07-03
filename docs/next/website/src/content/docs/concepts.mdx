@@ -11,6 +11,8 @@ A workspace is the top-level project container. Use one workspace per repo, task
 
 A workspace owns tabs and panes. Its sidebar state rolls up from the agents inside it, so you can see which project needs attention.
 
+In the Trellis repo/worktree workflow, a workspace can also be associated with a repo workspace and Git worktree environment. New tabs and panes in that environment default to the active worktree checkout, and the UI can show the active repo/worktree plus pane counts from runtime state.
+
 ## Tab
 
 A tab is a layout inside a workspace. Use tabs to separate views like `agents`, `logs`, `server`, or `review`.
@@ -75,6 +77,18 @@ If you want to end the session and stop its panes, stop the server:
 ```bash
 herdr server stop
 ```
+
+## Repo launcher and dashboard
+
+The global launcher/menu includes Trellis workspace actions:
+
+- open repo workspace
+- switch worktree
+- new shell in active worktree
+
+The repo launcher discovers repo workspaces under the configured repos root, defaulting to `~/repos`. When a repo has multiple worktrees, Herdr opens a repo dashboard instead of picking one implicitly. The dashboard lists known worktrees with explicit labels such as `ACTIVE OPEN`, `OPEN`, or `NOT OPEN`; open worktrees can also show pane counts and aggregate agent status.
+
+Dirty counts, last-opened time, task-runner status, and direct Forker handoff are hidden until those backend capabilities exist.
 
 ## Modes
 

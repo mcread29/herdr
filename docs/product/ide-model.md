@@ -25,27 +25,39 @@ Panes are important, but they are no longer the product's top-level concept.
 
 ### Workspace launcher
 
-Shows discovered repo workspaces under `~/repos` and their high-level state.
+Shows discovered repo workspaces under the configured repos root, defaulting to `~/repos`.
 
-Useful information:
+Currently implemented information:
 
 - repo name
+- discovered worktree count
+- pane count from runtime summaries for open worktrees
+
+Future information, once backed by server-owned data:
+
 - active/recent worktree
 - dirty worktree count
-- running task/agent count
+- running task count
 - last opened time
 
 ### Repo workspace dashboard
 
-Shows one repo workspace and all of its worktrees.
+Shows one repo workspace and all of its discovered Git worktrees.
 
-Useful information:
+Currently implemented information and actions:
 
-- worktree list
-- active branch/HEAD
+- worktree list, including nested relative paths and full paths for disambiguation
+- branch or detached label when available from discovery
+- explicit text labels such as `ACTIVE OPEN`, `OPEN`, and `NOT OPEN`
+- pane count and aggregate agent status for open worktrees
+- actions to open/switch a worktree and create a shell in a worktree
+
+Future information/actions, once backed by server-owned data or integrations:
+
 - dirty/clean status
-- running sessions per worktree
-- quick actions for open, attach, create shell, and open in Forker
+- recent/last-opened metadata
+- running task state
+- direct Forker handoff
 
 ### Worktree environment
 
@@ -64,12 +76,15 @@ Common panes:
 
 A workspace-aware command surface. Commands should be phrased around repo/worktree actions, not generic pane manipulation first.
 
-Examples:
+Currently implemented examples:
 
 - open repo workspace
 - switch worktree
-- attach worktree session
 - new shell in active worktree
+
+Future examples, once backend concepts or integrations exist:
+
+- attach worktree session
 - run test task
 - open in Forker
 - show dirty worktrees
@@ -99,14 +114,16 @@ Trellis should distinguish:
 
 ## Persistence goals
 
-Trellis should remember:
+Trellis currently remembers:
+
+- layout per worktree through workspace-scoped runtime identity
+- agent panes and detached running sessions as panes owned by a workspace/worktree identity when available
+
+Trellis should later remember:
 
 - recent repo workspaces
 - active worktree per repo
-- layout per worktree
 - named tasks per repo/worktree
-- agent panes per worktree
-- detached running sessions
 
 Persistence should survive app/client restarts without incorrectly merging state between different worktrees.
 

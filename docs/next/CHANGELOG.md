@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Added Trellis repo/worktree UI surfaces: a repo workspace launcher, repo dashboard with explicit open/active worktree labels, dashboard-backed worktree switching, a new-shell-in-worktree action, workspace-aware global menu commands, and an active repo/worktree status overlay.
 - Added optional runtime summaries to `workspace.discover` worktree environments so open worktrees can report workspace id, pane count, tab count, and aggregate agent status.
 - Added optional repo/worktree `runtime_identity` fields to workspace and pane API payloads so Trellis runtime resources can preserve stable worktree ownership while legacy sessions remain unscoped.
 - Added `workspace.discover` and `herdr workspace discover` for read-only Trellis repo workspace discovery under the configured `[workspace].repos_root` (default `~/repos`).

@@ -44,48 +44,65 @@ Platform/integration layer
 
 Represents one bare repo root under `~/repos`.
 
-Important fields:
+Current fields:
 
+- stable id derived from the repo path
 - absolute path
 - display name
-- remote summary, if known
+- bare Git directory path
 - discovered worktrees
+
+Future fields, once backed by server-owned data:
+
+- remote summary, if known
 - last opened worktree
 
 ### WorktreeEnvironment
 
 Represents one Git worktree checkout and its Trellis runtime state.
 
-Important fields:
+Current fields:
 
+- stable id derived from full worktree path plus branch/HEAD metadata
 - absolute path
-- relative path from repo root
+- relative path from repo root when available
 - branch or detached HEAD
-- git state summary
-- layout id
-- running task ids
-- agent pane ids
+- locked/prunable indicators from Git worktree porcelain
+- optional runtime summary for open worktrees, including workspace id, pane count, tab count, and aggregate agent status
+
+Future fields, once backed by server-owned data:
+
+- git state summary beyond worktree-list metadata
+- task ids
 
 ### RuntimeSession
 
 Represents long-lived runtime state managed by the server.
 
-Important fields:
+Current fields:
 
-- owning repo workspace id
-- owning worktree environment id, when applicable
-- panes
+- optional owning repo workspace id
+- optional owning worktree environment id
+- panes and terminal runtime state
+- agent lifecycle/detection state through existing pane/agent runtime
+
+Future fields, once a task model exists:
+
 - tasks
-- lifecycle state
+- task lifecycle state
 
 ## Git access
 
-Git should be queried for workspace facts, especially worktree lists and status summaries. Git writes should be intentionally limited and designed separately.
+Git is currently queried read-only for repo/worktree discovery. Git writes remain intentionally limited to existing explicit worktree-management commands and should be designed separately for any new workflow.
 
-Use Git as source of truth for:
+Current Git source-of-truth reads:
 
 - worktree list
 - branch/HEAD
+- bare/locked/prunable worktree metadata
+
+Future Git reads, once cached/throttled backend state exists:
+
 - clean/dirty state
 - ahead/behind state, when available cheaply
 

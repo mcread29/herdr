@@ -52,27 +52,42 @@ Implemented work:
 
 ## Phase 3: Worktree environments
 
-Goal: attach panes, tasks, agents, and layouts to repo + worktree identity.
+Status: Complete for additive repo/worktree runtime identity, spawn context, scoped layout persistence, and runtime summaries.
 
-Likely work:
+Goal: attach panes, agents, and layouts to repo + worktree identity while preserving legacy/unscoped sessions.
 
-- active repo/worktree state
-- per-worktree layout persistence
-- spawn commands rooted in the active worktree
-- high-level Git state summary
-- worktree switcher
+Implemented work:
+
+- optional repo/worktree runtime identity on workspaces, panes, terminal state, snapshots, and API payloads
+- new tabs, panes, and layout-spawn paths rooted in the active worktree checkout
+- clear missing-worktree errors instead of silently spawning elsewhere
+- workspace-scoped persisted layouts keyed by optional runtime identity
+- `workspace.discover` runtime summaries for open matching worktrees, including pane count, tab count, and aggregate agent status
+
+Not yet implemented:
+
+- a standalone task model/API
+- dirty/ahead/behind Git attention summaries
 
 ## Phase 4: Terminal IDE workflow
 
+Status: Complete for the current repo/worktree launcher, dashboard, switching, command menu, and runtime-identity status surfaces.
+
 Goal: make Trellis useful as a daily IDE-like workspace.
 
-Likely work:
+Implemented work:
 
-- task presets
-- common pane templates
-- agent pane visibility by worktree
-- command palette organized by workspace actions
-- status surfaces for running tasks and dirty worktrees
+- repo workspace launcher sourced from `workspace.discover`
+- repo dashboard showing known worktrees, open/active text labels, pane counts, and aggregate agent status
+- primary worktree switching through the dashboard without moving panes between worktrees
+- workspace-aware global menu actions for `open repo workspace`, `switch worktree`, and `new shell in active worktree`
+- active repo/worktree/pane-count status overlay
+
+Not yet implemented:
+
+- Forker handoff
+- task presets or a standalone task-runner UI
+- dirty-worktree/last-opened/recent metadata surfaces
 
 ## Phase 5: Forker handoff
 

@@ -39,7 +39,7 @@ Examples:
 
 ## Discovery rules
 
-Trellis should discover workspaces by scanning the repos root for directories that are Git bare repositories.
+Trellis discovers workspaces by scanning the configured repos root for directories that are Git bare repositories.
 
 A directory qualifies as a Trellis repo workspace when:
 
@@ -47,7 +47,7 @@ A directory qualifies as a Trellis repo workspace when:
 2. It contains a bare Git repository.
 3. `git -C <repo-root> worktree list --porcelain` reports one or more worktrees.
 
-Trellis should discover worktrees from Git, not by guessing from directory names. The directory tree is the convention; `git worktree list --porcelain` is the source of truth.
+Trellis discovers worktrees from Git, not by guessing from directory names. The directory tree is the convention; `git worktree list --porcelain` is the source of truth.
 
 ## Identity
 
@@ -66,14 +66,17 @@ Nested paths such as `init0/dev` are valid worktree paths. Trellis should displa
 
 ## Expected git ownership
 
-Trellis may read Git state for workspace awareness:
+Trellis currently reads Git state for workspace awareness:
 
 - branch name
 - HEAD
-- dirty/clean summary
-- ahead/behind summary
 - worktree path
 - locked/prunable state
+
+Future cached/throttled Git attention work may add:
+
+- dirty/clean summary
+- ahead/behind summary
 
 Trellis should treat destructive or complex Git operations as explicit workflows and should not duplicate Forker's role by default.
 
@@ -83,11 +86,10 @@ Trellis should treat destructive or complex Git operations as explicit workflows
 - Repo workspaces are local filesystem paths.
 - Bare repo roots are intentional.
 - Worktrees live under the repo workspace root.
-- Worktree sessions are persisted separately.
+- Worktree layouts are persisted separately by runtime identity when available.
 
 ## Later questions
 
 - Should additional repos roots be supported?
-- Should Trellis manage worktree creation directly or invoke/hand off to Forker?
 - Should non-bare repositories be importable as read-only or unsupported?
 - Should repo naming be path-based only, or can aliases be configured?

@@ -1,6 +1,6 @@
 # Trellis implementation plan
 
-Status: Phase 1 complete; Phase 2+ draft
+Status: Phases 0-4 complete; Phase 5 remaining
 
 This plan turns the Trellis product roadmap into actionable development phases. Each phase should land in small, reviewable changes while preserving Herdr's current terminal runtime until an explicit migration step replaces it.
 
@@ -299,6 +299,7 @@ Implemented:
 - Pane terminal state carries optional runtime identity, so agent panes spawned in a worktree remain associated with that environment.
 - `workspace.discover` now annotates discovered worktree environments with an optional runtime summary for open matching workspaces: workspace id, pane count, tab count, and aggregate agent status.
 - Runtime summary aggregation reuses server terminal state and existing agent status rollups; discovery remains filesystem/Git based and does not inspect scrollback.
+- A standalone task-runner model/API is not implemented yet, so task-specific status remains future work instead of being inferred from panes.
 - Added API discovery coverage for open worktree runtime summaries.
 
 ## Phase 4: terminal IDE workflow UI
@@ -307,9 +308,9 @@ Status: Complete for the current repo/worktree dashboard, switcher, command menu
 
 Goal: reshape the TUI around repo/worktree workflows while preserving real terminal interaction as the main work surface.
 
-Readiness: Phase 4 can start now. Phases 1-3 provide the required backend foundation: read-only workspace discovery, repo/worktree runtime identity, worktree-aware spawn context, scoped persistence, and runtime summaries for open worktrees.
+Readiness: Phase 4 is implemented on top of the Phase 1-3 backend foundation: read-only workspace discovery, repo/worktree runtime identity, worktree-aware spawn context, scoped persistence, and runtime summaries for open worktrees.
 
-Implementation recommendations before and during Phase 4:
+Implementation recommendations captured for Phase 4:
 
 - Treat `workspace.discover` as the initial data source for launcher/dashboard/switcher UI. Do not scan Git or mutate runtime state from render code.
 - Keep Phase 4 UI additive. Existing Herdr workspace, pane, tab, and command flows must remain available while Trellis repo/worktree flows become primary.
